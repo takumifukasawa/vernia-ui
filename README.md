@@ -57,7 +57,7 @@ styles.
 | Import                      | What                                                                                                                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vernia-ui`                 | `NumberField`, `ColorField`, `ColorPopover`, `Switch`, `Checkbox`, `ToggleButton`, `Timecode`, `FramesField`, `Knob`, their pure models, the theme and the drag helpers |
-| `vernia-ui/experimental`    | `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `TimecodeClock` (may change or go away)                                               |
+| `vernia-ui/experimental`    | `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `TimecodeClock`, `Segmented` (may change or go away)                                  |
 | `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                        |
 | `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                 |
 

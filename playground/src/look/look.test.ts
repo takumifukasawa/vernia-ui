@@ -4,7 +4,7 @@ import { DEFAULT_THEME, themeToCssVars } from 'vernia-ui';
 import {
   DEFAULT_LOOK,
   LOOK_FONTS,
-  LOOK_OPTIONS,
+  MEASURED_SIZES,
   LOOK_PRESETS,
   OPTICAL_Y,
   applyPreset,
@@ -27,8 +27,9 @@ describe('look model', () => {
       radius: 3,
       tone: 'dark',
       style: 'soft',
-      accent: 'orange',
+      accent: DEFAULT_THEME.accent,
       muted: false,
+      invalid: DEFAULT_THEME.status.error,
     });
     expect(findPreset(DEFAULT_LOOK)?.name).toBe('Default');
     // the same theme, but for the face's fallback list
@@ -45,7 +46,7 @@ describe('look model', () => {
   });
 
   it('applying a preset keeps the user accent', () => {
-    const rose: Look = { ...DEFAULT_LOOK, accent: 'rose', muted: true };
+    const rose: Look = { ...DEFAULT_LOOK, accent: '#c85168', muted: true, invalid: '#e5484d' };
     const compact = LOOK_PRESETS.find((p) => p.name === 'Compact flat')!;
     expect(applyPreset(rose, compact)).toEqual({ ...rose, ...compact.look });
   });
@@ -56,20 +57,22 @@ describe('look model', () => {
       expect(lookFromHash(lookToHash(look))).toEqual(look);
     }
     expect(lookToHash(DEFAULT_LOOK)).toBe(
-      '#font=geist&size=11&weight=400&h=18&pad=8&radius=3&tone=dark&style=soft&accent=orange&muted=0',
+      '#font=geist&size=11&weight=400&h=18&pad=8&radius=3&tone=dark&style=soft&accent=fa934e&muted=0&invalid=ff6369',
     );
-    const rose = { ...DEFAULT_LOOK, accent: 'rose', muted: true } as const;
+    const rose: Look = { ...DEFAULT_LOOK, accent: '#c85168', muted: true, invalid: '#e5484d' };
     expect(lookFromHash(lookToHash(rose))).toEqual(rose);
   });
 
   it('a preset matches by shape only: the accent does not make the look "Custom"', () => {
-    const mono: Look = { ...DEFAULT_LOOK, accent: 'mono', muted: true };
+    const mono: Look = { ...DEFAULT_LOOK, accent: '#d4d4d8', muted: true, invalid: '#ff00aa' };
     expect(findPreset(mono)?.name).toBe('Default');
   });
 
   it('ignores unknown or missing hash values (an anchor such as #inputs keeps the default)', () => {
     expect(lookFromHash('#inputs')).toEqual(DEFAULT_LOOK);
-    expect(lookFromHash('#font=comic&size=99&h=20&accent=pink&tone=grey&style=puffy')).toEqual({
+    expect(
+      lookFromHash('#font=comic&size=99&h=20&accent=pink&invalid=12345&tone=grey&style=puffy'),
+    ).toEqual({
       ...DEFAULT_LOOK,
       height: 20,
     });
@@ -79,7 +82,8 @@ describe('look model', () => {
     const vars = lookCssVars({
       ...DEFAULT_LOOK,
       ...LOOK_PRESETS.find((p) => p.name === 'Dense')!.look,
-      accent: 'blue',
+      accent: '#0090ff',
+      invalid: '#e5484d',
     });
     expect(vars['--vn-control-height']).toBe('20px');
     expect(vars['--vn-font-size']).toBe('11px');
@@ -88,6 +92,7 @@ describe('look model', () => {
     expect(vars['--vn-font']).toContain('system-ui');
     expect(vars['--vn-optical-y']).toBe('0px');
     expect(vars['--vn-accent']).toBe('#0090ff');
+    expect(vars['--vn-invalid']).toBe('#e5484d');
     expect(vars['--vn-panel']).toBe('#111113');
     expect(vars['--vn-flat']).toBe('0');
   });
@@ -105,7 +110,7 @@ describe('look model', () => {
 
   it('has optical offsets for every font and size', () => {
     for (const f of LOOK_FONTS)
-      for (const size of LOOK_OPTIONS.size) expect(OPTICAL_Y[f.id][size]).toBeTypeOf('number');
+      for (const size of MEASURED_SIZES) expect(OPTICAL_Y[f.id][size]).toBeTypeOf('number');
     // a 12 px line in a 16 px box leaves 1 px: the optical padding never takes more than that
     expect(opticalY({ ...DEFAULT_LOOK, font: 'inter', size: 12, height: 16 })).toBe(1);
     expect(opticalY({ ...DEFAULT_LOOK, font: 'inter', size: 12, height: 18 })).toBe(2);

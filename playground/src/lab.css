@@ -69,26 +69,24 @@ body {
   align-items: center;
   gap: 6px 16px;
   padding: 8px 32px;
-  border-bottom: 1px solid #2e3135;
-  background: #18191b;
-  color: #b0b4ba;
-  font-size: 12px;
+  border-bottom: 1px solid var(--vn-border);
+  background: var(--vn-panel);
+  color: var(--vn-text-muted);
 }
 .lab-lookbar strong {
-  color: #edeef0;
+  color: var(--vn-text);
 }
-.lab-lookbar label {
+.lab-look-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
-.lab-lookbar select {
-  height: 22px;
-  border: 1px solid #3a3f45;
-  border-radius: 4px;
-  background: #212225;
-  color: #edeef0;
-  font: inherit;
+.lab-look-num > :last-child {
+  width: 64px;
+}
+.lab-look-color > :last-child {
+  width: 96px;
 }
 .lab-header {
   display: flex;

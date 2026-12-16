@@ -1,14 +1,30 @@
-/** A row of mutually exclusive choices drawn as a strip of tabs (class `vn-seg`). */
+/**
+ * A row of mutually exclusive choices drawn as a strip of tabs (class `vn-seg`). Experimental:
+ * exported from `vernia-ui/experimental`. Disabled: the choices stop and dim; invalid: a 1 px ring
+ * in the invalid colour around the strip.
+ */
+import { FIELD_ROW_CLASS, rowStateAttrs, type FieldStateProps } from '../field-state';
+
 export type SegmentedItem = { id: string; label: string };
 
-export function Segmented(p: {
+export type SegmentedProps = FieldStateProps & {
   items: readonly SegmentedItem[];
+  /** the chosen item's id; an id that is not in `items` leaves every item unchosen */
   value: string;
   onChange: (id: string) => void;
   'aria-label': string;
-}) {
+};
+
+export function Segmented(p: SegmentedProps) {
   return (
-    <div className="vn-seg" role="radiogroup" aria-label={p['aria-label']}>
+    <div
+      className={`vn-seg ${FIELD_ROW_CLASS}`}
+      role="radiogroup"
+      aria-label={p['aria-label']}
+      aria-disabled={p.disabled || undefined}
+      aria-invalid={(p.invalid && !p.disabled) || undefined}
+      {...rowStateAttrs(p)}
+    >
       {p.items.map((it) => (
         <button
           key={it.id}
@@ -16,6 +32,7 @@ export function Segmented(p: {
           role="radio"
           aria-checked={it.id === p.value}
           className="vn-seg-item"
+          disabled={p.disabled}
           onClick={() => p.onChange(it.id)}
         >
           {it.label}

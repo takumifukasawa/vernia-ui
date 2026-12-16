@@ -4,7 +4,6 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { ACCENTS } from './look/accent';
 import { HEADING_OPTIONS } from './guidelines/heading-options';
 import { composeHash } from './guidelines/route';
 import { DEFAULT_LOOK, LOOK_PRESETS, applyPreset, lookCssVars, lookToHash } from './look/look';
@@ -208,7 +207,10 @@ describe('playground pages render', () => {
       window.history.replaceState(null, '', lookToHash(look));
       act(() => root.render(<App />));
       const bar = host.querySelector('[role="toolbar"][aria-label="Look"]')!;
-      expect(bar.querySelector('select')!.value).toBe(name);
+      const chosen = bar.querySelector(
+        '[role="radiogroup"][aria-label="Preset"] [aria-checked="true"]',
+      );
+      expect(chosen!.textContent).toBe(name);
       const html = document.documentElement.style;
       for (const [k, v] of Object.entries(lookCssVars(look)))
         expect(html.getPropertyValue(k)).toBe(v);
@@ -217,17 +219,23 @@ describe('playground pages render', () => {
     },
   );
 
-  it.each(ACCENTS.map((a) => [a.label, a.id] as const))(
-    'the app renders with the %s accent from the URL hash',
-    (label, accent) => {
-      const look = { ...DEFAULT_LOOK, accent, muted: accent === 'teal' };
+  it.each([
+    ['#0090ff', '#ff6369', false],
+    ['#12a594', '#e5484d', true],
+    ['#d4d4d8', '#ff00aa', false],
+  ] as const)(
+    'the app renders with the %s accent and %s invalid colour from the URL hash',
+    (accent, invalid, muted) => {
+      const look = { ...DEFAULT_LOOK, accent, invalid, muted };
       window.history.replaceState(null, '', lookToHash(look));
       act(() => root.render(<App />));
       const bar = host.querySelector('[role="toolbar"][aria-label="Look"]')!;
-      const accentSelect = [...bar.querySelectorAll('select')].find((s) =>
-        s.closest('label')?.textContent?.startsWith('Accent'),
-      )!;
-      expect(accentSelect.selectedOptions[0]!.textContent).toBe(label);
+      // the hex fields of the two colour pickers show the colours
+      const hexes = [...bar.querySelectorAll('input')].map((i) => i.value.toLowerCase());
+      expect(hexes).toContain(accent);
+      expect(hexes).toContain(invalid);
+      // a preset is still chosen: the colours do not take part
+      expect(bar.querySelector('[aria-label="Preset"] [aria-checked="true"]')).not.toBeNull();
       const html = document.documentElement.style;
       for (const [k, v] of Object.entries(lookCssVars(look)))
         expect(html.getPropertyValue(k)).toBe(v);
@@ -249,7 +257,11 @@ describe('playground pages render', () => {
       // the lab sections give way to the guidelines page; the hash keeps route and look
       expect(host.querySelector('section#inputs')).toBeNull();
       expect(window.location.hash).toBe(composeHash({ page: 'guidelines', opt }, lookToHash(look)));
-      const checked = host.querySelector('[role="radiogroup"] [aria-checked="true"]')!;
+      // the heading option's strip (the Look bar has strips of its own)
+      const group = [...host.querySelectorAll('[role="radiogroup"]')].find(
+        (g) => !g.closest('[role="toolbar"]'),
+      )!;
+      const checked = group.querySelector('[aria-checked="true"]')!;
       expect(checked.textContent).toBe(HEADING_OPTIONS.find((o) => o.id === opt)!.name);
       // two widths of the same panel, with the option's class
       for (const w of [320, 240]) {

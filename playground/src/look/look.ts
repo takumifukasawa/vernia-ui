@@ -1,11 +1,19 @@
 /**
  * The Look bar's model. A look is the type face, text size, button weight, control box size,
- * greys, On style and accent colour of the playground; it becomes a theme (`lookToTheme`) written
+ * greys, On style, accent colour and invalid colour of the playground; it becomes a theme (`lookToTheme`) written
  * on <html> as the theme's `--vn-*` variables. The selection lives in the URL hash so a look can be
  * reloaded or shared. The faces are bundled (@fontsource packages); nothing loads from the network.
  */
-import { applyTheme, createTheme, themeToCssVars, type OnStyle, type Theme } from 'vernia-ui';
-import { ACCENTS, DEFAULT_ACCENT, MUTED_CHROMA, accentHex, type AccentId } from './accent';
+import {
+  DEFAULT_THEME,
+  applyTheme,
+  createTheme,
+  parseHexColor,
+  themeToCssVars,
+  type OnStyle,
+  type Theme,
+} from 'vernia-ui';
+import { MUTED_CHROMA } from './accent';
 import { DEFAULT_TONE, TONES, toneOf, type ToneId } from './tone';
 
 export type LookFont = 'geist' | 'inter' | 'system';
@@ -18,7 +26,7 @@ export const LOOK_STYLES: readonly { id: LookStyle; label: string }[] = [
 ];
 
 /** the numeric fields of a look */
-type NumericKey = 'size' | 'weight' | 'height' | 'pad' | 'radius';
+export type NumericKey = 'size' | 'weight' | 'height' | 'pad' | 'radius';
 
 /** the face and box of a look (what a preset sets) */
 export type LookShape = {
@@ -39,11 +47,14 @@ export type LookShape = {
   style: LookStyle;
 };
 
-/** the shape plus the accent; a preset keeps the accent the user picked */
+/** the shape plus the colours; a preset keeps the colours the user picked */
 export type Look = LookShape & {
-  accent: AccentId;
+  /** accent colour, "#rrggbb" */
+  accent: string;
   /** same hue, lower chroma (any accent) */
   muted: boolean;
+  /** the invalid ring and error colour (the theme's `status.error`), "#rrggbb" */
+  invalid: string;
 };
 
 export type LookPreset = { name: string; look: LookShape };
@@ -62,13 +73,18 @@ export const LOOK_FONTS: readonly { id: LookFont; label: string; stack: string }
   },
 ];
 
-export const LOOK_OPTIONS = {
-  size: [11, 12],
-  weight: [400, 500],
-  height: [16, 18, 20, 22, 24],
-  pad: [4, 6, 8, 10],
-  radius: [0, 1, 2, 3, 4],
-} as const satisfies Record<NumericKey, readonly number[]>;
+/** the range of each numeric field (the Look bar's fields and the hash accept whole numbers in
+ * it) and the step its snap goes by */
+export const LOOK_RANGES = {
+  size: { min: 9, max: 16, snap: 1 },
+  weight: { min: 100, max: 900, snap: 100 },
+  height: { min: 16, max: 40, snap: 1 },
+  pad: { min: 0, max: 24, snap: 1 },
+  radius: { min: 0, max: 12, snap: 1 },
+} as const satisfies Record<NumericKey, { min: number; max: number; snap: number }>;
+
+/** the sizes with a measured optical offset (OPTICAL_Y); other sizes use 2 px */
+export const MEASURED_SIZES = [11, 12] as const;
 
 /** the library's default theme as a look */
 export const DEFAULT_SHAPE: LookShape = {
@@ -82,7 +98,12 @@ export const DEFAULT_SHAPE: LookShape = {
   style: 'soft',
 };
 
-export const DEFAULT_LOOK: Look = { ...DEFAULT_SHAPE, accent: DEFAULT_ACCENT, muted: false };
+export const DEFAULT_LOOK: Look = {
+  ...DEFAULT_SHAPE,
+  accent: DEFAULT_THEME.accent,
+  muted: false,
+  invalid: DEFAULT_THEME.status.error,
+};
 
 export const LOOK_PRESETS: readonly LookPreset[] = [
   { name: 'Default', look: DEFAULT_SHAPE },
@@ -118,7 +139,7 @@ const SHAPE_KEYS: readonly (keyof LookShape)[] = [
   'tone',
   'style',
 ];
-const LOOK_KEYS: readonly (keyof Look)[] = [...SHAPE_KEYS, 'accent', 'muted'];
+const LOOK_KEYS: readonly (keyof Look)[] = [...SHAPE_KEYS, 'accent', 'muted', 'invalid'];
 /** hash key per field (h for height keeps the hash short) */
 const HASH_KEY: Record<keyof Look, string> = {
   font: 'font',
@@ -131,14 +152,15 @@ const HASH_KEY: Record<keyof Look, string> = {
   style: 'style',
   accent: 'accent',
   muted: 'muted',
+  invalid: 'invalid',
 };
 
-/** the preset whose shape matches (the accent does not take part) */
+/** the preset whose shape matches (the colours do not take part) */
 export function findPreset(look: Look): LookPreset | undefined {
   return LOOK_PRESETS.find((p) => SHAPE_KEYS.every((k) => p.look[k] === look[k]));
 }
 
-/** the look after picking a preset: its shape, the user's accent */
+/** the look after picking a preset: its shape, the user's colours */
 export function applyPreset(look: Look, preset: LookPreset): Look {
   return { ...look, ...preset.look };
 }
@@ -146,7 +168,10 @@ export function applyPreset(look: Look, preset: LookPreset): Look {
 export function lookToHash(look: Look): string {
   return `#${LOOK_KEYS.map((k) => {
     const v = look[k];
-    return `${HASH_KEY[k]}=${typeof v === 'boolean' ? Number(v) : v}`;
+    // a colour without its "#", which would start a new fragment
+    const text =
+      typeof v === 'boolean' ? Number(v) : typeof v === 'string' ? v.replace('#', '') : v;
+    return `${HASH_KEY[k]}=${text}`;
   }).join('&')}`;
 }
 
@@ -157,24 +182,31 @@ export function lookFromHash(hash: string): Look {
   const look: Look = { ...DEFAULT_LOOK };
   const font = params.get(HASH_KEY.font);
   if (LOOK_FONTS.some((f) => f.id === font)) look.font = font as LookFont;
-  const accent = params.get(HASH_KEY.accent);
-  if (ACCENTS.some((a) => a.id === accent)) look.accent = accent as AccentId;
+  const colour = (key: 'accent' | 'invalid'): string | undefined => {
+    const raw = params.get(HASH_KEY[key]);
+    return raw === null || !/^[0-9a-f]{6}$/i.test(raw)
+      ? undefined
+      : (parseHexColor(raw) ?? undefined);
+  };
+  look.accent = colour('accent') ?? look.accent;
+  look.invalid = colour('invalid') ?? look.invalid;
   look.muted = params.get(HASH_KEY.muted) === '1';
   const tone = params.get(HASH_KEY.tone);
   if (TONES.some((t) => t.id === tone)) look.tone = tone as ToneId;
   const style = params.get(HASH_KEY.style);
   if (LOOK_STYLES.some((s) => s.id === style)) look.style = style as LookStyle;
-  const num = (key: NumericKey, min: number, max: number): number | undefined => {
+  const num = (key: NumericKey): number | undefined => {
     const raw = params.get(HASH_KEY[key]);
     if (raw === null || !/^\d+$/.test(raw)) return undefined;
     const n = Number(raw);
+    const { min, max } = LOOK_RANGES[key];
     return n >= min && n <= max ? n : undefined;
   };
-  look.size = num('size', 9, 16) ?? look.size;
-  look.weight = num('weight', 100, 900) ?? look.weight;
-  look.height = num('height', 16, 40) ?? look.height;
-  look.pad = num('pad', 0, 24) ?? look.pad;
-  look.radius = num('radius', 0, 12) ?? look.radius;
+  look.size = num('size') ?? look.size;
+  look.weight = num('weight') ?? look.weight;
+  look.height = num('height') ?? look.height;
+  look.pad = num('pad') ?? look.pad;
+  look.radius = num('radius') ?? look.radius;
   return look;
 }
 
@@ -198,7 +230,7 @@ export function opticalY(look: LookShape): number {
   return Math.min(OPTICAL_Y[look.font][look.size] ?? 2, Math.max(0, room));
 }
 
-/** The theme of a look: its face, box sizes, greys, On style and accent. */
+/** The theme of a look: its face, box sizes, greys, On style, accent and invalid colour. */
 export function lookToTheme(look: Look): Theme {
   const font = LOOK_FONTS.find((f) => f.id === look.font) ?? LOOK_FONTS[0]!;
   const tone = toneOf(look.tone);
@@ -216,8 +248,9 @@ export function lookToTheme(look: Look): Theme {
       control: tone.control,
       controlHover: tone.controlHover,
     },
-    accent: accentHex(look.accent),
+    accent: look.accent,
     accentChroma: look.muted ? MUTED_CHROMA : 1,
+    status: { error: look.invalid },
   });
 }
 
