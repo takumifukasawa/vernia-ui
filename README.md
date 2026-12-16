@@ -1,0 +1,171 @@
+# vernia-ui
+
+React inputs for fine adjustment: a number you drag to adjust with a speed gauge, colour, on / off,
+time and a knob. Every input takes `disabled` and `invalid`, shows its state with non-verbal cues
+(position, fill, ticks, a ring) instead of words, and treats keys only as accelerators for what
+the pointer already does. The look is a theme of CSS custom properties with the `--vn-` prefix.
+
+vernia: coined from vernier (a scale for fine readings): move coarsely, then settle precisely.
+
+Status: early (0.0.0, not on npm yet). APIs may change.
+
+## Install
+
+From git for now (the `prepare` script builds `dist/` on install):
+
+```sh
+npm install github:takumifukasawa/vernia-ui
+```
+
+React and react-dom (18 or later) are peer dependencies.
+
+## Use
+
+```tsx
+import { useState } from 'react';
+import { applyTheme, createTheme, NumberField } from 'vernia-ui';
+import 'vernia-ui/styles.css';
+
+// writes the --vn-* variables on <html> and adds the class `vn`; the styles apply under it
+applyTheme(document.documentElement, createTheme({ accent: '#12a594' }));
+
+export function Roughness() {
+  const [v, setV] = useState(0.4);
+  return (
+    <NumberField
+      label="Roughness"
+      value={v}
+      onChange={setV}
+      spec={{ min: 0, max: 1, step: 0.01, snap: 0.1, precision: 2 }}
+    />
+  );
+}
+```
+
+`label` is the accessible name (aria-label / title); nothing is written on screen. The default
+face is Geist; load it yourself (for example with `@fontsource/geist`) or pass another
+`font.family` to `createTheme`.
+
+### Entries
+
+| Import                      | What                                                                                                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vernia-ui`                 | `NumberField`, `ColorField`, `ColorPopover`, `Switch`, `Checkbox`, `ToggleButton`, `Timecode`, `FramesField`, `Knob`, their pure models, the theme and the drag helpers |
+| `vernia-ui/experimental`    | `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `TimecodeClock` (may change or go away)                                               |
+| `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                        |
+| `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                 |
+
+`Knob`'s modes `absolute` and `zoom` are experimental too.
+
+## Keys
+
+Keys speed up what the pointer does; every operation also works without them. Alt is Option on
+macOS; Cmd is Ctrl elsewhere.
+
+### NumberField
+
+| While dragging          | Effect                                                 |
+| ----------------------- | ------------------------------------------------------ |
+| move up / down          | faster / slower (continuous, x0.01 to x100)            |
+| Shift / Alt             | x10 / x0.1                                             |
+| Q (held)                | snap to the snap step                                  |
+| Ctrl (pressed mid-drag) | hold the current speed                                 |
+| Escape                  | cancel: back to the start value                        |
+| **Focused**             |                                                        |
+| ↑ ↓                     | ±1 step (Shift: ± the snap step, Alt: ±0.1 step)       |
+| Enter, or Cmd+=         | type a number or an expression in `x` (Enter / Escape) |
+
+A click without moving also types. On a ranged field a press away from the value line jumps there.
+
+### ColorField, ColorPopover
+
+| Where                         | Keys                                                          |
+| ----------------------------- | ------------------------------------------------------------- |
+| hex text                      | Enter / blur commits, Escape reverts                          |
+| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: ×10)                   |
+| popover strips (hue, alpha)   | ← → (Shift: ×10)                                              |
+| while dragging in the popover | Shift x10 / Alt x0.1 (the handle leaves the pointer); Q snaps |
+| popover                       | Escape closes and restores the colour it opened with          |
+
+### Switch, Checkbox, ToggleButton
+
+| Focused       | Effect |
+| ------------- | ------ |
+| Space / Enter | toggle |
+| T, Y, 1, P    | on     |
+| F, N, 0, M    | off    |
+
+A sideways drag on a Switch or Checkbox sets on (right) / off (left). With the `stroke` prop a
+vertical drag across a column of toggles sets every row it sweeps to the first one's new state.
+
+### Timecode, FramesField
+
+| While dragging a Timecode segment | Effect                                               |
+| --------------------------------- | ---------------------------------------------------- |
+| H / M / S / F                     | pick the unit the drag changes                       |
+| Q (held)                          | change only that unit's digits (no carry)            |
+| Shift / Alt                       | x10 / x0.1                                           |
+| Escape                            | cancel                                               |
+| **Focused**                       |                                                      |
+| Enter                             | type a timecode, frames (`855f`) or seconds (`1.5s`) |
+| right-click                       | switch timecode / frames                             |
+
+FramesField is a NumberField in whole frames; Q and Shift+↑ snap to one second.
+
+### Knob
+
+| While dragging        | Effect                                     |
+| --------------------- | ------------------------------------------ |
+| up / down             | more / less                                |
+| sideways              | speed: right faster, left finer            |
+| Shift / Alt           | x10 / x0.1                                 |
+| Q (held)              | snap to 0.1                                |
+| Ctrl                  | hold the current speed                     |
+| Escape                | cancel                                     |
+| **Focused / hovered** |                                            |
+| ↑ ↓                   | ±0.01 (Shift: ±0.1, Alt: ±0.001)           |
+| wheel                 | ±0.01 (Shift: ±0.1)                        |
+| Enter                 | type a number from 0 to 1 or an expression |
+| double-click          | reset to the default value                 |
+
+## Theme variables
+
+`createTheme(input)` lays `input` over the defaults; `themeToCssVars` turns a theme into these
+variables and `applyTheme(el, theme)` writes them on `el` and adds the class `vn`. The accent shades
+and status colours are computed: the shades are measured against the value field's grey, and a
+status colour within 30° of the accent's hue turns away from it.
+
+| Variable                                                     | From the theme                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------ |
+| `--vn-font`, `--vn-font-size`, `--vn-font-weight`            | `font.family`, `font.size`, `font.weight`              |
+| `--vn-control-height`                                        | `controlHeight` (px)                                   |
+| `--vn-padding`, `--vn-radius`, `--vn-ring-width`             | `padding`, `radius`, `ringWidth` (px)                  |
+| `--vn-optical-y`                                             | `opticalY`: top padding that centres text optically    |
+| `--vn-flat`                                                  | `onStyle`: `0` soft, `1` flat                          |
+| `--vn-gap-related`, `--vn-gap-control`, `--vn-gap-section`   | `gaps`                                                 |
+| `--vn-panel`, `--vn-input`, `--vn-input-hover`               | `greys.panel`, `greys.input`, `greys.inputHover`       |
+| `--vn-control`, `--vn-control-hover`, `--vn-border`          | `greys.control`, `greys.controlHover`, `greys.border`  |
+| `--vn-text`, `--vn-text-muted`, `--vn-text-inert`            | `text.primary`, `text.muted`, `text.inert`             |
+| `--vn-accent`, `--vn-accent-fg`                              | the accent fill and the text on it (≥ 4.5:1)           |
+| `--vn-accent-soft`, `--vn-accent-soft-active`                | value bar, value bar while dragging                    |
+| `--vn-accent-line`                                           | value line, drag ticks, speed gauge                    |
+| `--vn-focus`                                                 | focus ring (the accent fill)                           |
+| `--vn-error`, `--vn-warning`, `--vn-success`, `--vn-invalid` | status colours; the invalid ring uses the error colour |
+
+## Development
+
+```sh
+npm install
+npm run dev      # the playground on http://localhost:5190
+npm run check    # format check, lint, typecheck, tests
+npm run build    # dist/: ESM, type declarations, styles.css
+```
+
+The playground (`playground/`) imports the library by its package name, pointed at `src/`. It has
+the Inputs lab (every input side by side on one value, with normal / disabled / invalid), a
+NumberField panel, and a Guidelines page with heading options on an Inspector-like panel. The
+Look bar at the top switches the theme.
+
+## Licence
+
+MIT
