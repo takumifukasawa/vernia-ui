@@ -25,7 +25,7 @@ function useRoute(): [Route, (r: Route) => void] {
 }
 
 export function App() {
-  const [look, setLook] = useLook();
+  const [look, setLook, lookHistory] = useLook();
   const [route, setRoute] = useRoute();
   const lookHash = lookToHash(look);
   useEffect(() => {
@@ -50,7 +50,7 @@ export function App() {
 
   return (
     <main className="lab-page">
-      <LookBar look={look} onChange={setLook} />
+      <LookBar look={look} onChange={setLook} history={lookHistory} />
       <header className="lab-header">
         <h1>vernia-ui playground</h1>
         <nav>
