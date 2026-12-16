@@ -1,0 +1,175 @@
+/* The playground's layout parts (ui.tsx), drawn from the theme's --vn-* variables. */
+
+.lab-themed {
+  background: var(--vn-panel);
+  color: var(--vn-text);
+  font-family: var(--vn-font);
+  font-size: var(--vn-font-size);
+}
+
+/* rows: label | value, the label one step darker than the value */
+.pg-field {
+  display: grid;
+  grid-template-columns: minmax(60px, 84px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--vn-gap-control);
+  min-height: var(--vn-control-height);
+}
+.pg-field-label {
+  overflow: hidden;
+  color: var(--vn-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-field-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* section: a 14 px bold heading without a band, the label grey, brighter on hover */
+.pg-section + .pg-section {
+  margin-top: calc(var(--vn-gap-section) - var(--vn-gap-control));
+}
+.pg-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--vn-gap-related);
+  width: 100%;
+  min-height: var(--vn-control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vn-text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.pg-section-head:hover {
+  color: var(--vn-text);
+}
+.pg-section-chevron {
+  width: 0;
+  height: 0;
+  border-top: 5px solid currentColor;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+}
+.pg-section-head[aria-expanded='false'] .pg-section-chevron {
+  transform: rotate(-90deg);
+}
+.pg-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vn-gap-control);
+  padding: var(--vn-gap-control) 0;
+}
+.pg-section-body[hidden] {
+  display: none;
+}
+
+/* tabs: a strip; the selected one has the panel fill and a grey line under it */
+.pg-tabs {
+  display: flex;
+}
+.pg-tab {
+  box-sizing: border-box;
+  flex: none;
+  height: var(--vn-control-height);
+  padding: var(--vn-optical-y) 12px 0;
+  border: 0;
+  background: transparent;
+  color: var(--vn-text-muted);
+  font: inherit;
+  font-size: var(--vn-font-size);
+  font-weight: var(--vn-font-weight);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pg-tab:hover {
+  color: var(--vn-text);
+}
+.pg-tab[aria-selected='true'] {
+  background: var(--vn-panel);
+  color: var(--vn-text);
+  box-shadow: inset 0 -2px 0 var(--vn-border);
+}
+
+/* icon button: a grey square of the control height; pressed = the accent fill */
+.pg-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--vn-control-height);
+  height: var(--vn-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vn-radius);
+  background: var(--vn-control);
+  color: var(--vn-text);
+  cursor: pointer;
+}
+.pg-icon-btn:hover {
+  background: var(--vn-control-hover);
+}
+.pg-icon-btn[aria-pressed='true'] {
+  background: var(--vn-accent);
+  color: var(--vn-accent-fg);
+}
+
+/* status chips: filled tags 4 px lower than a control; a dot of the status colour */
+.pg-chips {
+  container-type: inline-size;
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.pg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  flex: none;
+  height: calc(var(--vn-control-height) - 4px);
+  padding: var(--vn-optical-y) var(--vn-padding) 0;
+  border-radius: var(--vn-radius);
+  background: var(--vn-input);
+  font-weight: var(--vn-font-weight);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pg-chip::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vn-text-inert);
+  content: '';
+}
+.pg-chip[data-tone='ok']::before {
+  background: var(--vn-success);
+}
+.pg-chip[data-tone='warn']::before {
+  background: var(--vn-warning);
+}
+.pg-chip[data-tone='error']::before {
+  background: var(--vn-error);
+}
+.pg-chip-short {
+  display: none;
+}
+@container (max-width: 180px) {
+  .pg-chip-full {
+    display: none;
+  }
+  .pg-chip-short {
+    display: inline;
+  }
+}

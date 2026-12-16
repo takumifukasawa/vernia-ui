@@ -1,0 +1,251 @@
+/* The playground's own layout (not part of the library). */
+
+/* a small reset (the inputs were drawn under one): border-box everywhere, no default margins,
+   form controls take the page's font, svg is a block */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border-radius: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+ol,
+ul {
+  list-style: none;
+}
+svg {
+  display: block;
+  vertical-align: middle;
+}
+
+html,
+body {
+  font-family: var(--vn-font);
+  margin: 0;
+  background: #0b0b0d;
+  color: var(--vn-text);
+  font-size: var(--vn-font-size);
+}
+.lab-page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  /* the fixed Look bar sits above */
+  padding: 64px 32px 64px;
+}
+.lab-section {
+  scroll-margin-top: 48px;
+}
+/* the Look bar, fixed at the top; playground chrome in its own size */
+.lab-lookbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 8px 32px;
+  border-bottom: 1px solid #2e3135;
+  background: #18191b;
+  color: #b0b4ba;
+  font-size: 12px;
+}
+.lab-lookbar strong {
+  color: #edeef0;
+}
+.lab-lookbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lab-lookbar select {
+  height: 22px;
+  border: 1px solid #3a3f45;
+  border-radius: 4px;
+  background: #212225;
+  color: #edeef0;
+  font: inherit;
+}
+.lab-header {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+}
+.lab-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.lab-header nav {
+  display: flex;
+  gap: 16px;
+}
+.lab-header a {
+  color: #70b8ff;
+}
+.lab-section > h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.lab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--vn-panel);
+  color: var(--vn-text);
+}
+.lab-proto-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 40px;
+}
+.lab-proto {
+  width: 340px;
+  flex: none;
+}
+.lab-panel-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+.lab-notes {
+  margin: 0;
+  padding-left: 16px;
+  color: #b0b4ba;
+  line-height: 20px;
+}
+/* the Inputs lab. Per kind, the variant cards side by side (each wide enough for its
+   prototype), then the Inspector-like panel with every variant in a real row and the shared value */
+.lab-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.lab-kind > h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lab-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 300px));
+  gap: 16px;
+  align-items: start;
+}
+.lab-variants > * {
+  min-width: 0;
+}
+.lab-variant-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #777b84;
+  font-size: 11px;
+}
+.lab-variant-head strong {
+  color: #edeef0;
+  font-size: 13px;
+}
+.lab-variant-note {
+  margin: 0;
+  color: #777b84;
+  font-size: 11px;
+  line-height: 16px;
+}
+.lab-variants-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 24px;
+  min-width: 0;
+  margin-top: 16px;
+}
+/* the two panels shrink with the window (down to their basis) and wrap under each other */
+.lab-variant-rows {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 340px;
+}
+.lab-state-switch {
+  margin-bottom: 12px;
+  background: transparent;
+}
+.lab-variant-states {
+  flex: 1 1 380px;
+  min-width: 0;
+  max-width: 520px;
+}
+.lab-state-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.lab-state-cell {
+  min-width: 0;
+}
+.lab-readout {
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: #b0b4ba;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+/* the stroke panel: label column + one column per toggle input, rows touching (the pointer's y maps to a
+   row); the rows a stroke sweeps flash the soft accent and fade out after the release */
+.lab-stroke {
+  display: grid;
+  grid-template-columns: 1.5em repeat(3, minmax(0, 1fr));
+  column-gap: var(--vn-gap-related);
+}
+.lab-stroke-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--vn-control-height) + 4px);
+  border-radius: var(--vn-radius);
+  transition: background 0.35s ease-out;
+}
+.lab-stroke-cell[data-swept] {
+  background: var(--vn-accent-soft);
+  transition: none;
+}
+.lab-stroke-labels .lab-stroke-cell {
+  color: var(--vn-text-inert);
+  font-size: 10px;
+}
+/* the Knob card shows a row-size knob and a big one side by side */
+.lab-knob-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
