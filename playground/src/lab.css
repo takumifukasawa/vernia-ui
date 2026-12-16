@@ -1,7 +1,7 @@
 /* The playground's own layout (not part of the library). */
 
-/* a small reset (the inputs were drawn under one): border-box everywhere, no default margins,
-   form controls take the page's font, svg is a block */
+/* the page's own reset, for the playground's markup (lists, headings, panels); the inputs bring
+   their own scoped one in vernia-ui/styles.css (src/reset.css) */
 *,
 ::before,
 ::after {

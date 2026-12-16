@@ -11,7 +11,8 @@ Status: early (0.0.0, not on npm yet). APIs may change.
 
 ## Install
 
-From git for now (the `prepare` script builds `dist/` on install):
+From git for now (the `prepare` script builds `dist/` on install; it goes away once the package is
+published to npm):
 
 ```sh
 npm install github:takumifukasawa/vernia-ui
@@ -46,6 +47,11 @@ export function Roughness() {
 face is Geist; load it yourself (for example with `@fontsource/geist`) or pass another
 `font.family` to `createTheme`.
 
+`styles.css` starts with a small reset (border-box, no default margins or padding, form controls
+take the surrounding font, `svg` is a block, line height 1.5) that applies only to the library's own
+elements (those with a `vn-` class and what is inside them). The rest of the page keeps its own
+styles.
+
 ### Entries
 
 | Import                      | What                                                                                                                                                                    |
@@ -55,7 +61,9 @@ face is Geist; load it yourself (for example with `@fontsource/geist`) or pass a
 | `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                        |
 | `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                 |
 
-`Knob`'s modes `absolute` and `zoom` are experimental too.
+`Knob`'s modes `absolute` and `zoom` are experimental too. The `zoom` overlay is rendered into
+`document.body`, so it takes the theme on `<html>` (or `<body>`) but not a theme applied to an
+element further down the page.
 
 ## Keys
 
