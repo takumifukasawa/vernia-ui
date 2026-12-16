@@ -1,0 +1,140 @@
+/*
+ * Shared rules of the inputs under a theme root (`applyTheme` puts the class `vn` on it): the
+ * face, the focus ring, the text input, the choice strip, the plain swatch, and how the inputs'
+ * own parts look in the disabled / invalid states (field-state.css draws the field box itself).
+ */
+.vn {
+  /* a popup's corner = the item radius + the popup padding (concentric); square items, square popup */
+  --vn-radius-popup: min(
+    calc(var(--vn-radius) * 1000),
+    calc(var(--vn-radius) + var(--vn-gap-control))
+  );
+  /* alpha shows over this checkerboard; each user sets the tile size (background-size) */
+  --vn-color-checker: repeating-conic-gradient(#5d6066 0 25%, #8e9197 0 50%);
+
+  font-family: var(--vn-font);
+  font-size: var(--vn-font-size);
+}
+
+/* focus: a 1 px ring right outside the box */
+.vn :focus-visible,
+.vn [data-force~='focus-visible'] {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 0;
+}
+
+/* ---------- text input (parts/TextInput.tsx) ---------- */
+
+.vn .vn-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--vn-control-height);
+  padding: var(--vn-optical-y) var(--vn-padding) 0;
+  border: 0;
+  border-radius: var(--vn-radius);
+  background: var(--vn-input);
+  color: var(--vn-text);
+  font: inherit;
+  font-size: var(--vn-font-size);
+  line-height: 1.2;
+  cursor: text;
+}
+.vn .vn-text:is(:hover, [data-force~='hover']):not(:disabled, [aria-disabled='true']) {
+  background: var(--vn-input-hover);
+}
+.vn .vn-text::placeholder {
+  color: var(--vn-text-inert);
+}
+/* not usable: no fill, a 1 px line, the inert grey */
+.vn .vn-text:is(:disabled, [aria-disabled='true']) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--vn-control);
+  color: var(--vn-text-inert);
+  cursor: not-allowed;
+}
+.vn .vn-text[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--vn-invalid);
+}
+.vn .vn-field-row[data-field-state='invalid'] .vn-text:focus-visible,
+.vn .vn-text[aria-invalid='true']:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+/* a text input in a row wrapper */
+.vn-text-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.vn .vn-text-wrap > .vn-text {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---------- choice strip (parts/Segmented.tsx) ---------- */
+
+.vn .vn-seg {
+  display: flex;
+}
+.vn .vn-seg-item {
+  box-sizing: border-box;
+  flex: none;
+  height: var(--vn-control-height);
+  padding: var(--vn-optical-y) 12px 0;
+  border: 0;
+  background: transparent;
+  color: var(--vn-text-muted);
+  font: inherit;
+  font-size: var(--vn-font-size);
+  font-weight: var(--vn-font-weight);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vn .vn-seg-item:hover {
+  color: var(--vn-text);
+}
+.vn .vn-seg-item[aria-checked='true'] {
+  background: var(--vn-panel);
+  color: var(--vn-text);
+  box-shadow: inset 0 -2px 0 var(--vn-border);
+}
+
+/* ---------- a row and a plain swatch (ColorField) ---------- */
+
+.vn-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.vn-swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.2em;
+  height: 1.2em;
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius);
+}
+
+/* ---------- the inputs' parts in the disabled state: bars, swatches and strips stay readable
+   but dim ---------- */
+.vn
+  :is(.vn-field, .vn-field-row)[data-field-state='disabled']
+  :is(
+    .vn-num-bar,
+    .vn-num-line,
+    .vn-num-zero,
+    .vn-color-swatch,
+    .vn-swatch,
+    .vn-cdrag-channels,
+    .vn-cstrips-strip
+  ) {
+  opacity: 0.45;
+}
+.vn :is(.vn-field, .vn-field-row)[data-field-state='disabled'] :is(.vn-num-axis, .vn-num-unit) {
+  color: inherit;
+}
