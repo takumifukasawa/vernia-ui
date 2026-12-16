@@ -12,8 +12,8 @@ const colors = (accent: AccentId, muted: boolean, tone = DEFAULT_LOOK.tone) =>
 
 describe('accent presets', () => {
   it('starts with the library default accent', () => {
-    expect(ids[0]).toBe('violet');
-    expect(accentHex('violet')).toBe(DEFAULT_THEME.accent);
+    expect(ids[0]).toBe('orange');
+    expect(accentHex('orange')).toBe(DEFAULT_THEME.accent);
     expect(accentHex('mono')).toBe('#d4d4d8');
   });
 
@@ -39,7 +39,7 @@ describe('accent presets', () => {
   });
 
   it('muted keeps the hue and lowers the chroma', () => {
-    for (const id of ['violet', 'blue', 'rose', 'amber', 'teal', 'purple'] as const) {
+    for (const id of ['orange', 'violet', 'blue', 'rose', 'amber', 'teal', 'purple'] as const) {
       const a = oklchOf(colors(id, false).accent.fill);
       const m = oklchOf(colors(id, true).accent.fill);
       expect(m.c).toBeLessThan(a.c * 0.75);

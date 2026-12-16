@@ -103,9 +103,10 @@ export const DEFAULT_THEME: Theme = {
     controlHover: '#363a3f',
     border: '#3a3f45',
   },
-  accent: '#8b7cf6',
+  /** a warm orange: oklch(0.76 0.15 52) */
+  accent: '#fa934e',
   accentChroma: 1,
-  status: { error: '#ff6369', warning: '#e5a50a', success: '#2ec27e' },
+  status: { error: '#ff6369', warning: '#dfa800', success: '#2ec27e' },
   text: { primary: '#edeef0', muted: '#b0b4ba', inert: '#777b84' },
   font: {
     family: "'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif",

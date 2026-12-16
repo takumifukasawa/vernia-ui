@@ -27,7 +27,7 @@ describe('look model', () => {
       radius: 3,
       tone: 'dark',
       style: 'soft',
-      accent: 'violet',
+      accent: 'orange',
       muted: false,
     });
     expect(findPreset(DEFAULT_LOOK)?.name).toBe('Default');
@@ -56,7 +56,7 @@ describe('look model', () => {
       expect(lookFromHash(lookToHash(look))).toEqual(look);
     }
     expect(lookToHash(DEFAULT_LOOK)).toBe(
-      '#font=geist&size=11&weight=400&h=18&pad=8&radius=3&tone=dark&style=soft&accent=violet&muted=0',
+      '#font=geist&size=11&weight=400&h=18&pad=8&radius=3&tone=dark&style=soft&accent=orange&muted=0',
     );
     const rose = { ...DEFAULT_LOOK, accent: 'rose', muted: true } as const;
     expect(lookFromHash(lookToHash(rose))).toEqual(rose);

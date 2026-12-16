@@ -7,10 +7,11 @@
  */
 import { DEFAULT_THEME } from 'vernia-ui';
 
-export type AccentId = 'violet' | 'blue' | 'rose' | 'amber' | 'teal' | 'purple' | 'mono';
+export type AccentId = 'orange' | 'violet' | 'blue' | 'rose' | 'amber' | 'teal' | 'purple' | 'mono';
 
 export const ACCENTS: readonly { id: AccentId; label: string; hex: string }[] = [
-  { id: 'violet', label: 'Violet (default)', hex: DEFAULT_THEME.accent },
+  { id: 'orange', label: 'Orange (default)', hex: DEFAULT_THEME.accent },
+  { id: 'violet', label: 'Violet', hex: '#8b7cf6' },
   { id: 'blue', label: 'Blue', hex: '#0090ff' },
   { id: 'rose', label: 'Rose', hex: '#c85168' },
   { id: 'amber', label: 'Amber', hex: '#f5a524' },
@@ -19,7 +20,7 @@ export const ACCENTS: readonly { id: AccentId; label: string; hex: string }[] = 
   { id: 'mono', label: 'Mono (no hue)', hex: '#d4d4d8' },
 ];
 
-export const DEFAULT_ACCENT: AccentId = 'violet';
+export const DEFAULT_ACCENT: AccentId = 'orange';
 
 /** muted: same hue and lightness, this share of the chroma */
 export const MUTED_CHROMA = 0.5;
