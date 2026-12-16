@@ -20,8 +20,9 @@
  *   Drag up / down as in `plain`; release scales it back down. `fader` and `zoom` open only after 3 px of travel
  *   or 150 ms held, so a double-click (reset) does not flash them.
  * Shared: Shift x10, Alt / Option x0.1, Q snap to 0.1 (read mid-drag), Ctrl holds the current
- * factor; moving sideways away from the press makes the drag finer (a gauge on the fader shows
- * the speed). Double-click resets to the default with a short animation; wheel ±0.01 (Shift ±0.1)
+ * factor. Sideways from the press sets the speed: with a fader (`fader`, `absolute`) moving away
+ * to either side past 30 px makes the drag finer (a gauge on the fader shows the speed); without
+ * one (`plain`, `zoom`, `ruler`) right is faster and left finer (x10 / x0.1 about 46 px out). Double-click resets to the default with a short animation; wheel ±0.01 (Shift ±0.1)
  * while hovered; ↑ ↓ when focused (Shift 0.1, Alt 0.001); Enter types a number or an expression
  * in x. No words on screen: the value shows as a number inside the fader and beside the knob on
  * hover / focus / drag.
@@ -70,6 +71,7 @@ import {
   polar,
   pressOpens,
   snapKnob,
+  sidewaysSpeedOffset,
   ringTicks,
   snapTickAngles,
   KNOB_RING_R,
@@ -105,11 +107,8 @@ export const FADER_BOX: FaderBox = {
   trackH: KNOB_PX_PER_RANGE,
 };
 
-/** Sideways travel (px) from the press that does not change the speed (the fader is beside the
- * knob, so reaching it must not slow the drag); beyond it the speed rule's own dead zone and
- * decades apply. */
-const SIDEWAYS_FREE_PX = 30;
-const sidewaysY = (dx: number) => Math.max(0, Math.abs(dx) - SIDEWAYS_FREE_PX);
+/** the modes with a fader beside the knob: reaching for it must not change the speed */
+const hasFader = (mode: KnobMode) => mode === 'fader' || mode === 'absolute';
 
 type Live = {
   id: number;
@@ -190,7 +189,8 @@ export function Knob(p: KnobProps) {
   /** the feedback and the emitted value for the held keys (l.v stays unsnapped) */
   const apply = (l: Live, held: HeldKeys, x: number) => {
     const k = dragScale(held);
-    const sp = speedAt(l.speed, sidewaysY(x - l.x0), k.exp, held.includes('control'));
+    const sideways = sidewaysSpeedOffset(x - l.x0, !hasFader(p.mode));
+    const sp = speedAt(l.speed, sideways, k.exp, held.includes('control'));
     l.speed = sp.st;
     p.onChange(snapKnob(l.v, k.snap));
     setDrag({
@@ -316,7 +316,8 @@ export function Knob(p: KnobProps) {
     }
     const held = keys.current();
     const k = dragScale(held);
-    const sp = speedAt(l.speed, sidewaysY(e.clientX - l.x0), k.exp, held.includes('control'));
+    const sideways = sidewaysSpeedOffset(e.clientX - l.x0, !hasFader(p.mode));
+    const sp = speedAt(l.speed, sideways, k.exp, held.includes('control'));
     l.speed = sp.st;
     const dy = e.clientY - l.y;
     if (l.absolute) {

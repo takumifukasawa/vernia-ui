@@ -60,6 +60,18 @@ export const dragValue = (v: number, dy: number, exp: number): number =>
 export const snapKnob = (v: number, snap: boolean): number =>
   snap ? tidy(Math.round(v / KNOB_SNAP) * KNOB_SNAP) : v;
 
+/** Sideways reach (px) from the press that leaves the speed alone when a fader sits beside the
+ * knob, so reaching for it does not change the drag */
+export const KNOB_SIDEWAYS_FREE_PX = 30;
+
+/**
+ * The offset the speed rule (`speedAt`: negative = faster, positive = finer) reads for a sideways
+ * move `dx` from the press. `signed` (no fader beside the knob): right is faster, left finer, from
+ * the press. Otherwise (a fader beside it): either side is finer, past KNOB_SIDEWAYS_FREE_PX.
+ */
+export const sidewaysSpeedOffset = (dx: number, signed: boolean): number =>
+  signed ? (dx === 0 ? 0 : -dx) : Math.max(0, Math.abs(dx) - KNOB_SIDEWAYS_FREE_PX);
+
 /** the radius (in the knob's 100-unit view box) of the speed ticks inside the body (`ruler`) */
 export const KNOB_RING_R = 27;
 

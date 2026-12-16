@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { speedExp } from '../drag-speed';
 import {
   KNOB_PX_PER_RANGE,
   angleToValue,
@@ -12,6 +13,8 @@ import {
   placeFader,
   placeZoom,
   ringTicks,
+  sidewaysSpeedOffset,
+  KNOB_SIDEWAYS_FREE_PX,
   snapTickAngles,
   KNOB_RING_R,
   pressOpens,
@@ -179,5 +182,24 @@ describe('ruler ticks', () => {
     expect(a[0]).toBe(valueToAngle(0));
     expect(a[10]).toBe(valueToAngle(1));
     expect(a[5]).toBeCloseTo(0);
+  });
+});
+
+describe('sideways speed', () => {
+  const exp = (dx: number, signed: boolean) => speedExp(sidewaysSpeedOffset(dx, signed), {});
+
+  it('without a fader: right is faster, left finer, from the press', () => {
+    expect(exp(0, true)).toBe(0);
+    expect(exp(46, true)).toBeCloseTo(1);
+    expect(exp(86, true)).toBeCloseTo(2);
+    expect(exp(-46, true)).toBeCloseTo(-1);
+    expect(exp(-86, true)).toBeCloseTo(-2);
+  });
+
+  it('with a fader beside the knob: either side is finer past the free reach', () => {
+    expect(exp(KNOB_SIDEWAYS_FREE_PX, false)).toBe(0);
+    expect(exp(-KNOB_SIDEWAYS_FREE_PX, false)).toBe(0);
+    expect(exp(KNOB_SIDEWAYS_FREE_PX + 46, false)).toBeCloseTo(-1);
+    expect(exp(-(KNOB_SIDEWAYS_FREE_PX + 46), false)).toBeCloseTo(-1);
   });
 });

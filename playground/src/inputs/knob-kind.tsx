@@ -42,7 +42,7 @@ export const KNOB_KIND = defineKind<number>({
     {
       id: 'B',
       name: 'Plain drag',
-      note: 'Drag up / down on the knob; a thin bar shows in the knob while dragging.',
+      note: 'Drag up / down on the knob; a thin bar shows in the knob while dragging. Move right to go faster, left to go finer.',
       Component: knobVariant('plain'),
     },
     {
@@ -54,13 +54,13 @@ export const KNOB_KIND = defineKind<number>({
     {
       id: 'D',
       name: 'Enlarged in place (experimental)',
-      note: 'Press and drag: the knob scales up where it is (number in the centre; no fader, no gauge). Drag up / down; release shrinks it back.',
+      note: 'Press and drag: the knob scales up where it is (number in the centre; no fader, no gauge). Drag up / down (right faster, left finer); release shrinks it back.',
       Component: knobVariant('zoom'),
     },
     {
       id: 'E',
       name: 'Plain drag + scale (experimental)',
-      note: "B with the number field's scale inside the knob: ticks around the inside turn with the drag, closer together the faster it goes (sideways = finer). Hold Q: a cut across the arc at each 0.1.",
+      note: "B with the number field's scale inside the knob: ticks around the inside turn with the drag, closer together the faster it goes (right faster, left finer). Hold Q: a cut across the arc at each 0.1.",
       Component: knobVariant('ruler'),
     },
   ],
