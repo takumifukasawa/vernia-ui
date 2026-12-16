@@ -478,6 +478,8 @@ export function Knob(p: KnobProps) {
           {formatKnob(p.value)}
         </span>
       )}
+      {/* the zoom goes to document.body: a theme applied below <body> does not reach it (a target
+          for the portal can be added when that is needed) */}
       {zoom &&
         createPortal(
           <KnobZoom place={zoom} value={p.value} closing={zoom.closing} />,

@@ -115,8 +115,12 @@
   color: var(--vn-text);
   cursor: pointer;
 }
-.pg-icon-btn:hover {
+.pg-icon-btn:hover:not(:disabled) {
   background: var(--vn-control-hover);
+}
+.pg-icon-btn:disabled {
+  color: var(--vn-text-inert);
+  cursor: not-allowed;
 }
 .pg-icon-btn[aria-pressed='true'] {
   background: var(--vn-accent);

@@ -1,29 +1,31 @@
-// The accent presets: their shades come from the theme (its own tests cover the contrast roles),
-// so this checks the presets on each tone of the Look bar.
+// The accent is any colour: its shades come from the theme (its own tests cover the contrast
+// roles), so this checks sample accents around the hue circle on each tone of the Look bar.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_THEME, contrast, hueDistance, oklchOf, themeColors } from 'vernia-ui';
-import { ACCENTS, accentHex, type AccentId } from './accent';
 import { DEFAULT_LOOK, lookToTheme } from './look';
 import { TONES } from './tone';
 
-const ids = ACCENTS.map((a) => a.id);
-const colors = (accent: AccentId, muted: boolean, tone = DEFAULT_LOOK.tone) =>
+const SAMPLES = [
+  DEFAULT_THEME.accent,
+  '#8b7cf6',
+  '#0090ff',
+  '#c85168',
+  '#f5a524',
+  '#12a594',
+  '#8e4ec6',
+  '#d4d4d8',
+];
+const colors = (accent: string, muted: boolean, tone = DEFAULT_LOOK.tone) =>
   themeColors(lookToTheme({ ...DEFAULT_LOOK, accent, muted, tone }));
 
-describe('accent presets', () => {
-  it('starts with the library default accent', () => {
-    expect(ids[0]).toBe('violet');
-    expect(accentHex('violet')).toBe(DEFAULT_THEME.accent);
-    expect(accentHex('mono')).toBe('#d4d4d8');
-  });
-
+describe('accent', () => {
   it.each(
     TONES.flatMap((t) =>
-      ids.flatMap((id) => [[t.id, id, false] as const, [t.id, id, true] as const]),
+      SAMPLES.flatMap((hex) => [[t.id, hex, false] as const, [t.id, hex, true] as const]),
     ),
-  )('on the %s greys, %s (muted %s) keeps the contrast roles', (tone, id, muted) => {
+  )('on the %s greys, %s (muted %s) keeps the contrast roles', (tone, hex, muted) => {
     const field = TONES.find((t) => t.id === tone)!.input;
-    const t = colors(id, muted, tone).accent;
+    const t = colors(hex, muted, tone).accent;
     expect(contrast(t.fill, t.fillFg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.soft, field)).toBeGreaterThan(1.22);
     expect(contrast(t.soft, field)).toBeLessThan(1.45);
@@ -31,25 +33,25 @@ describe('accent presets', () => {
     expect(contrast(t.line, field)).toBeGreaterThan(6);
   });
 
-  it('mono has no hue and shows selection with a light grey and dark text', () => {
-    const t = colors('mono', false).accent;
+  it('a grey accent has no hue and shows selection with a light grey and dark text', () => {
+    const t = colors('#d4d4d8', false).accent;
     expect(t.fill).toBe('#d4d4d8');
     expect(t.fillFg).toBe('#111113');
     expect(oklchOf(t.soft).c).toBeLessThan(0.02);
   });
 
   it('muted keeps the hue and lowers the chroma', () => {
-    for (const id of ['violet', 'blue', 'rose', 'amber', 'teal', 'purple'] as const) {
-      const a = oklchOf(colors(id, false).accent.fill);
-      const m = oklchOf(colors(id, true).accent.fill);
+    for (const hex of SAMPLES.filter((h) => oklchOf(h).c > 0.02)) {
+      const a = oklchOf(colors(hex, false).accent.fill);
+      const m = oklchOf(colors(hex, true).accent.fill);
       expect(m.c).toBeLessThan(a.c * 0.75);
       expect(hueDistance(a.h, m.h)).toBeLessThan(8);
     }
   });
 
-  it('the error colour moves away from a red accent (rose) and stays put otherwise', () => {
-    expect(colors('blue', false).error).toBe('#ff6369');
-    const rose = colors('rose', false);
+  it('the invalid colour moves away from a red accent and stays put otherwise', () => {
+    expect(colors('#0090ff', false).error).toBe(DEFAULT_LOOK.invalid);
+    const rose = colors('#c85168', false);
     expect(hueDistance(oklchOf(rose.accent.fill).h, oklchOf(rose.error).h)).toBeGreaterThanOrEqual(
       30,
     );

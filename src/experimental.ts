@@ -8,3 +8,4 @@ export { ColorStripsPopover } from './color/ColorStripsPopover';
 export { ColorWheel } from './color/ColorWheel';
 export { ColorDisc } from './color/ColorDisc';
 export { TimecodeClock } from './time/Time';
+export { Segmented, type SegmentedItem, type SegmentedProps } from './parts/Segmented';

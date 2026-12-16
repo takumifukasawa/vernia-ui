@@ -1,7 +1,7 @@
 /* The playground's own layout (not part of the library). */
 
-/* a small reset (the inputs were drawn under one): border-box everywhere, no default margins,
-   form controls take the page's font, svg is a block */
+/* the page's own reset, for the playground's markup (lists, headings, panels); the inputs bring
+   their own scoped one in vernia-ui/styles.css (src/reset.css) */
 *,
 ::before,
 ::after {
@@ -51,11 +51,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  /* the fixed Look bar sits above */
-  padding: 64px 32px 64px;
+  /* the fixed Look bar sits above (LookBar writes its height) */
+  padding: calc(var(--lab-bar-h, 120px) + 24px) 32px 64px;
 }
 .lab-section {
-  scroll-margin-top: 48px;
+  scroll-margin-top: calc(var(--lab-bar-h, 120px) + 16px);
 }
 /* the Look bar, fixed at the top; playground chrome in its own size */
 .lab-lookbar {
@@ -65,30 +65,53 @@ body {
   left: 0;
   z-index: 10;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 32px 12px;
+  border-bottom: 1px solid var(--vn-border);
+  background: var(--vn-panel);
+  color: var(--vn-text-muted);
+}
+.lab-look-head {
+  display: flex;
   align-items: center;
-  gap: 6px 16px;
-  padding: 8px 32px;
-  border-bottom: 1px solid #2e3135;
-  background: #18191b;
-  color: #b0b4ba;
-  font-size: 12px;
+  gap: 16px;
 }
-.lab-lookbar strong {
-  color: #edeef0;
+.lab-look-head strong {
+  color: var(--vn-text);
 }
-.lab-lookbar label {
+.lab-look-steps {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
-.lab-lookbar select {
-  height: 22px;
-  border: 1px solid #3a3f45;
-  border-radius: 4px;
-  background: #212225;
-  color: #edeef0;
-  font: inherit;
+/* the settings in columns (type, box, surface, colour); each column is a caption | input grid */
+.lab-look-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 10px 0;
+}
+.lab-look-group {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-items: start;
+  gap: 4px 10px;
+  padding: 0 24px;
+  border-left: 1px solid var(--vn-border);
+}
+.lab-look-group:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.lab-look-caption {
+  white-space: nowrap;
+}
+.lab-look-num {
+  width: 72px;
+}
+.lab-look-color {
+  width: 96px;
 }
 .lab-header {
   display: flex;

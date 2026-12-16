@@ -71,6 +71,7 @@ export function Tabs(p: {
 export function IconButton(p: {
   label: string;
   pressed?: boolean;
+  disabled?: boolean;
   onClick?: () => void;
   children: ReactNode;
 }) {
@@ -81,6 +82,7 @@ export function IconButton(p: {
       aria-label={p.label}
       title={p.label}
       aria-pressed={p.pressed}
+      disabled={p.disabled}
       onClick={p.onClick}
     >
       {p.children}

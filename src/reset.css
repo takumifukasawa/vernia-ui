@@ -1,0 +1,39 @@
+/*
+ * The smallest reset the inputs' stylesheets assume, scoped to the library's own elements: an
+ * element with a `vn-` class (an input's root, its parts, an overlay such as the knob zoom) and
+ * everything inside it. The theme root `.vn` (often <html>) is not matched, so the page's own
+ * elements keep the browser's defaults. `:where()` keeps the specificity at 0: every rule of the
+ * inputs wins over it.
+ */
+:where([class^='vn-'], [class*=' vn-']),
+:where([class^='vn-'], [class*=' vn-']) *,
+:where([class^='vn-'], [class*=' vn-'])::before,
+:where([class^='vn-'], [class*=' vn-'])::after,
+:where([class^='vn-'], [class*=' vn-']) ::before,
+:where([class^='vn-'], [class*=' vn-']) ::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+/* the outermost library element sets the line height its parts inherit (they were drawn under
+   1.5); inner elements keep inheriting, so a part's own line height reaches its children */
+:where([class^='vn-'], [class*=' vn-']):not(:where([class^='vn-'], [class*=' vn-']) *) {
+  line-height: 1.5;
+}
+:where([class^='vn-'], [class*=' vn-']):where(button, input, select, textarea),
+:where([class^='vn-'], [class*=' vn-']) :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border-radius: 0;
+}
+:where([class^='vn-'], [class*=' vn-']):where(ol, ul),
+:where([class^='vn-'], [class*=' vn-']) :where(ol, ul) {
+  list-style: none;
+}
+:where([class^='vn-'], [class*=' vn-']):where(svg),
+:where([class^='vn-'], [class*=' vn-']) :where(svg) {
+  display: block;
+  vertical-align: middle;
+}

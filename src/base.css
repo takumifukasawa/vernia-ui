@@ -101,6 +101,13 @@
   color: var(--vn-text);
   box-shadow: inset 0 -2px 0 var(--vn-border);
 }
+.vn .vn-seg[data-field-state='disabled'] .vn-seg-item {
+  color: var(--vn-text-inert);
+  cursor: not-allowed;
+}
+.vn .vn-seg[data-field-state='invalid'] {
+  box-shadow: inset 0 0 0 1px var(--vn-invalid);
+}
 
 /* ---------- a row and a plain swatch (ColorField) ---------- */
 

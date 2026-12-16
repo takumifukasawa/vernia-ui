@@ -63,11 +63,12 @@ export type Theme = {
   /** focus ring width, px */
   ringWidth: number;
   /** optical centring, px: a top padding in fields and buttons that moves their centred text down
-   * by half of it (how a face's baseline rounds in the box; 0 = none) */
+   * by half of it (how a face's baseline rounds in the box; 0 = none). Part of the theme, not of
+   * the stylesheets, because each face needs its own value */
   opticalY: number;
   /** how On states and value bars are drawn: `soft` = an underline / round switch and a soft value
    * bar with a value line; `flat` = filled rectangles, a square switch and a stronger bar without
-   * the line */
+   * the line. Part of the theme, like `opticalY`: which reads better depends on the face */
   onStyle: OnStyle;
   gaps: ThemeGaps;
 };
@@ -102,9 +103,10 @@ export const DEFAULT_THEME: Theme = {
     controlHover: '#363a3f',
     border: '#3a3f45',
   },
-  accent: '#8b7cf6',
+  /** a warm orange: oklch(0.76 0.15 52) */
+  accent: '#fa934e',
   accentChroma: 1,
-  status: { error: '#ff6369', warning: '#e5a50a', success: '#2ec27e' },
+  status: { error: '#ff6369', warning: '#dfa800', success: '#2ec27e' },
   text: { primary: '#edeef0', muted: '#b0b4ba', inert: '#777b84' },
   font: {
     family: "'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif",
