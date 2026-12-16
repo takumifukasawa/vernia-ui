@@ -11,6 +11,9 @@ import {
   KNOB_PRESS_HOLD_MS,
   placeFader,
   placeZoom,
+  ringTicks,
+  snapTickAngles,
+  KNOB_RING_R,
   pressOpens,
   zoomDiameter,
   polar,
@@ -137,5 +140,44 @@ describe('enlarged knob', () => {
     expect(pressOpens(2.9, 100)).toBe(false);
     expect(pressOpens(3, 0)).toBe(true);
     expect(pressOpens(0, KNOB_PRESS_HOLD_MS)).toBe(true);
+  });
+});
+
+describe('ruler ticks', () => {
+  const rPx = (d: number) => (KNOB_RING_R / 100) * d;
+
+  it('spaces the ring ticks about the given gap apart on screen, at least 3', () => {
+    const d = 32;
+    const ticks = ringTicks(0, 8, d);
+    const n = Math.round((2 * Math.PI * rPx(d)) / 8);
+    expect(ticks).toHaveLength(n);
+    expect(ticks[0]).toBe(0);
+    expect(ticks[1]).toBeCloseTo(360 / n);
+    // denser when faster (a smaller gap), never fewer than 3
+    expect(ringTicks(0, 3, d).length).toBeGreaterThan(n);
+    expect(ringTicks(0, 32, 18)).toHaveLength(3);
+  });
+
+  it('turns with the travel: up (positive) = clockwise, a full step wraps', () => {
+    const d = 32;
+    const step = 360 / ringTicks(0, 8, d).length;
+    // one px of travel turns the ring by 1 / r radians
+    const onePx = 180 / Math.PI / rPx(d);
+    expect(ringTicks(1, 8, d)[0]).toBeCloseTo(onePx);
+    expect(ringTicks(-1, 8, d)[0]).toBeCloseTo(step - onePx);
+    const fullStepPx = (step * Math.PI * rPx(d)) / 180;
+    expect(ringTicks(fullStepPx, 8, d)[0]).toBeCloseTo(0, 4);
+    for (const a of ringTicks(123.4, 5, 18)) {
+      expect(a).toBeGreaterThanOrEqual(0);
+      expect(a).toBeLessThan(360);
+    }
+  });
+
+  it('puts a snap tick at each 0.1 from the start of the arc to its end', () => {
+    const a = snapTickAngles();
+    expect(a).toHaveLength(11);
+    expect(a[0]).toBe(valueToAngle(0));
+    expect(a[10]).toBe(valueToAngle(1));
+    expect(a[5]).toBeCloseTo(0);
   });
 });

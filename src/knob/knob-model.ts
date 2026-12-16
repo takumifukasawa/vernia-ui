@@ -60,6 +60,28 @@ export const dragValue = (v: number, dy: number, exp: number): number =>
 export const snapKnob = (v: number, snap: boolean): number =>
   snap ? tidy(Math.round(v / KNOB_SNAP) * KNOB_SNAP) : v;
 
+/** the radius (in the knob's 100-unit view box) of the speed ticks inside the body (`ruler`) */
+export const KNOB_RING_R = 27;
+
+/**
+ * The speed ticks of `ruler` (the knob's version of the number field's drag ticks): angles (deg,
+ * clockwise from 12 o'clock) of evenly spaced ticks on the ring, about `gapPx` apart on screen
+ * (`tickGap`: denser = faster), turned by the drag travel so they move with the pointer (up =
+ * clockwise). At least 3 ticks; the count is whole, so the spacing closes around the ring.
+ */
+export function ringTicks(travelPx: number, gapPx: number, diameterPx: number): number[] {
+  const rPx = (KNOB_RING_R / 100) * diameterPx;
+  const n = Math.max(3, Math.round((2 * Math.PI * rPx) / gapPx));
+  const step = 360 / n;
+  const turn = ((travelPx / rPx) * 180) / Math.PI;
+  const start = ((turn % step) + step) % step;
+  return Array.from({ length: n }, (_, i) => tidy(start + i * step));
+}
+
+/** the snap ticks across the arc (Q): one per KNOB_SNAP, 0 to 1 */
+export const snapTickAngles = (): number[] =>
+  Array.from({ length: Math.round(1 / KNOB_SNAP) + 1 }, (_, i) => valueToAngle(i * KNOB_SNAP));
+
 /** The value at a viewport y on the fader track (top = 1, bottom = 0), clamped. */
 export const valueAtTrackY = (y: number, trackTop: number, trackH: number): number =>
   clamp01(tidy(1 - (y - trackTop) / Math.max(1, trackH)));

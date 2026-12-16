@@ -1,13 +1,17 @@
 /**
  * Knob: a 0..1 value on a round knob (styles: knob.css, `.vn-knob-*`; model: knob-model.ts).
  * A round knob with a 270° arc (7:30 to 4:30), the value arc in the accent
- * and a pointer line. Four ways to turn it (`mode`; `absolute` and `zoom` are
+ * and a pointer line. Five ways to turn it (`mode`; `absolute`, `zoom` and `ruler` are
  * experimental):
  * - `fader`: pressing shows a tall narrow fader beside the knob (a fixed overlay; no layout
  *   shift), placed so its value line is at the press: relative, the value does not jump. Drag up /
  *   down; the line and the knob's arc follow; release hides it.
  * - `plain`: vertical drag on the knob itself; a thin value bar shows in the
  *   knob only while dragging.
+ * - `ruler`: `plain` with the number field's scale inside the knob while dragging: ticks around
+ *   the inside of the body that turn with the pointer, their spacing following the speed (denser
+ *   = faster; grey at x1, the accent line colour otherwise), and with Q a tick across the arc at
+ *   each 0.1.
  * - `absolute`: the fader opens with its value line at the knob's centre; the value is where
  *   the pointer is on the fader. A click on the knob keeps it open; a click or drag on it sets the
  *   value at the pointer; an outside press or Escape closes it.
@@ -37,6 +41,7 @@ import {
   type FieldStateProps,
   gaugePos,
   newSpeedState,
+  tickGap,
   speedAt,
   type SpeedState,
   detectPlatform,
@@ -65,6 +70,9 @@ import {
   polar,
   pressOpens,
   snapKnob,
+  ringTicks,
+  snapTickAngles,
+  KNOB_RING_R,
   valueAtTrackY,
   valueToAngle,
   type FaderBox,
@@ -75,7 +83,7 @@ import { evalExpression } from '../number/number-model';
 
 const KEYS = keyNames(detectPlatform());
 
-export type KnobMode = 'fader' | 'plain' | 'absolute' | 'zoom';
+export type KnobMode = 'fader' | 'plain' | 'absolute' | 'zoom' | 'ruler';
 
 export type KnobProps = FieldStateProps & {
   label: string;
@@ -120,9 +128,20 @@ type Live = {
   vy: number;
   /** the press started on the fader (`absolute`) */
   onFader: boolean;
+  /** pointer travel up since the press (px; down negative) and the knob's diameter (px): the
+   * turn of `ruler`'s ticks */
+  travel: number;
+  diameter: number;
 };
 
-type Drag = { exp: number; keyExp: number; snap: boolean; frozen: boolean };
+type Drag = {
+  exp: number;
+  keyExp: number;
+  snap: boolean;
+  frozen: boolean;
+  travel: number;
+  diameter: number;
+};
 
 export function Knob(p: KnobProps) {
   const def = p.defaultValue ?? 0.5;
@@ -174,7 +193,14 @@ export function Knob(p: KnobProps) {
     const sp = speedAt(l.speed, sidewaysY(x - l.x0), k.exp, held.includes('control'));
     l.speed = sp.st;
     p.onChange(snapKnob(l.v, k.snap));
-    setDrag({ exp: sp.exp, keyExp: k.exp, snap: k.snap, frozen: sp.frozen });
+    setDrag({
+      exp: sp.exp,
+      keyExp: k.exp,
+      snap: k.snap,
+      frozen: sp.frozen,
+      travel: l.travel,
+      diameter: l.diameter,
+    });
     return sp.exp;
   };
   const lastX = useRef(0);
@@ -196,10 +222,19 @@ export function Knob(p: KnobProps) {
     } else setZoom(null);
   };
 
-  const begin = (e: PointerEvent<HTMLElement>, l: Omit<Live, 'id' | 'speed'>) => {
+  const begin = (
+    e: PointerEvent<HTMLElement>,
+    l: Omit<Live, 'id' | 'speed' | 'travel' | 'diameter'>,
+  ) => {
     stopAnim();
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    live.current = { ...l, id: e.pointerId, speed: newSpeedState(0) };
+    live.current = {
+      ...l,
+      id: e.pointerId,
+      speed: newSpeedState(0),
+      travel: 0,
+      diameter: knobRef.current?.offsetWidth || 18,
+    };
     lastX.current = e.clientX;
     keys.begin(e);
   };
@@ -258,7 +293,7 @@ export function Knob(p: KnobProps) {
       onFader: true,
     });
     p.onChange(v);
-    setDrag({ exp: 0, keyExp: 0, snap: false, frozen: false });
+    setDrag({ exp: 0, keyExp: 0, snap: false, frozen: false, travel: 0, diameter: 18 });
   };
 
   const onMove = (e: PointerEvent<HTMLElement>) => {
@@ -290,6 +325,7 @@ export function Knob(p: KnobProps) {
     } else {
       l.v = dragValue(l.v, dy, sp.exp);
     }
+    l.travel -= dy;
     l.y = e.clientY;
     apply(l, held, e.clientX);
   };
@@ -420,7 +456,25 @@ export function Knob(p: KnobProps) {
           <circle className="vn-knob-body" r="33" />
           <path className="vn-knob-track" d={arcPath(42, -135, 135)} />
           <path className="vn-knob-value" d={arcPath(42, -135, angle)} />
-          {p.mode === 'plain' && dragging ? (
+          {p.mode === 'ruler' && drag && (
+            <g className="vn-knob-ruler" data-x1={drag.exp === 0 || undefined}>
+              {ringTicks(drag.travel, tickGap(drag.exp), drag.diameter).map((a) => {
+                const s = polar(a, KNOB_RING_R - 5);
+                const t = polar(a, KNOB_RING_R + 4);
+                return <line key={a} x1={s.x} y1={s.y} x2={t.x} y2={t.y} />;
+              })}
+            </g>
+          )}
+          {p.mode === 'ruler' && drag?.snap && (
+            <g className="vn-knob-snap">
+              {snapTickAngles().map((a) => {
+                const s = polar(a, 36);
+                const t = polar(a, 48);
+                return <line key={a} x1={s.x} y1={s.y} x2={t.x} y2={t.y} />;
+              })}
+            </g>
+          )}
+          {(p.mode === 'plain' || p.mode === 'ruler') && dragging ? (
             <>
               <rect className="vn-knob-bar-bg" x="-4" y="-22" width="8" height="44" rx="2" />
               <rect

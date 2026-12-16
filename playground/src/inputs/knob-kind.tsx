@@ -57,5 +57,11 @@ export const KNOB_KIND = defineKind<number>({
       note: 'Press and drag: the knob scales up where it is (number in the centre; no fader, no gauge). Drag up / down; release shrinks it back.',
       Component: knobVariant('zoom'),
     },
+    {
+      id: 'E',
+      name: 'Plain drag + scale (experimental)',
+      note: "B with the number field's scale inside the knob: ticks around the inside turn with the drag, closer together the faster it goes (sideways = finer). Hold Q: a cut across the arc at each 0.1.",
+      Component: knobVariant('ruler'),
+    },
   ],
 });

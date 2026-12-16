@@ -67,6 +67,21 @@
 .vn-knob-bar {
   fill: var(--vn-accent-line);
 }
+/* ruler: the speed ticks around the inside of the body (1 px at any size), grey at x1 */
+.vn-knob-ruler line {
+  stroke: var(--vn-accent-line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.vn-knob-ruler[data-x1] line {
+  stroke: #4a4f56;
+}
+/* ruler with Q: a cut across the arc at each 0.1 */
+.vn-knob-snap line {
+  stroke: var(--vn-input);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
 
 /* the number: reserved, shown on hover / focus / drag (hidden while the fader shows it) */
 .vn-knob-readout {
