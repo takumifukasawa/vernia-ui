@@ -1,0 +1,299 @@
+/*
+ * The Knob (Knob.tsx). A round knob of the control height in a row (32 px big) with a
+ * 270° track, the value arc in the accent and a pointer line; the number beside it shows on
+ * hover / focus / drag (reserved space, no layout shift). The fader (modes `fader` and `absolute`) is a fixed overlay
+ * beside the knob. No container-type on .vn-knob or its parents here: it would become the containing
+ * block of the fixed fader.
+ */
+.vn-knob {
+  --vn-knob-d: var(--vn-control-height);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--vn-control-height);
+  vertical-align: middle;
+}
+.vn-knob[data-size='big'] {
+  --vn-knob-d: 32px;
+  height: 32px;
+}
+.vn .vn-knob-knob {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--vn-knob-d);
+  height: var(--vn-knob-d);
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.vn .vn-knob-knob:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn-knob-knob svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vn-knob-body {
+  fill: var(--vn-input);
+}
+.vn-knob-knob:hover .vn-knob-body,
+.vn-knob[data-dragging] .vn-knob-body {
+  fill: var(--vn-input-hover);
+}
+.vn-knob-track,
+.vn-knob-value {
+  fill: none;
+  stroke-width: 12;
+}
+.vn-knob-track {
+  stroke: var(--vn-control);
+}
+.vn-knob-value {
+  stroke: var(--vn-accent);
+}
+.vn-knob-pointer {
+  stroke: var(--vn-text);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.vn-knob-bar-bg {
+  fill: var(--vn-control);
+}
+.vn-knob-bar {
+  fill: var(--vn-accent-line);
+}
+
+/* the number: reserved, shown on hover / focus / drag (hidden while the fader shows it) */
+.vn-knob-readout {
+  flex: none;
+  min-width: 3ch;
+  color: var(--vn-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 140ms;
+  pointer-events: none;
+}
+.vn-knob:is(:hover, :focus-within, [data-dragging]):not(
+    [data-open],
+    :has([data-field-state='disabled'])
+  )
+  .vn-knob-readout {
+  opacity: 1;
+}
+
+/* disabled: no fill, a line around, the arc dim grey; invalid: the shared ring (field-state.css)
+   follows the round box */
+.vn-knob-knob[data-field-state='disabled'] .vn-knob-body {
+  fill: transparent;
+}
+.vn-knob-knob[data-field-state='disabled'] .vn-knob-value {
+  stroke: var(--vn-text-inert);
+  opacity: 0.45;
+}
+.vn-knob-knob[data-field-state='disabled'] .vn-knob-pointer {
+  stroke: var(--vn-text-inert);
+}
+
+/* typed entry (Enter): a small field after the knob, ƒ = expressions in x */
+.vn-knob-typing {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 6em;
+  min-width: 0;
+  height: var(--vn-control-height);
+}
+.vn-knob-fx {
+  position: absolute;
+  left: 4px;
+  color: var(--vn-text-inert);
+  font:
+    italic 12px Georgia,
+    serif;
+  pointer-events: none;
+}
+.vn .vn-knob-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px 0 14px;
+  border: 0;
+  border-radius: var(--vn-radius);
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 0;
+  background: var(--vn-input);
+  color: var(--vn-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the fader overlay */
+.vn-knob-fader {
+  position: fixed;
+  z-index: 50;
+  box-sizing: border-box;
+  border-radius: var(--vn-radius);
+  background: rgb(36 38 41 / 0.97);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  touch-action: none;
+  user-select: none;
+  pointer-events: none;
+}
+.vn-knob-fader[data-absolute] {
+  cursor: ns-resize;
+  pointer-events: auto;
+}
+.vn-knob-fader-readout {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  left: 0;
+  color: var(--vn-text);
+  font-size: 10px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.vn-knob-fader-track {
+  position: absolute;
+  left: 11px;
+  width: 8px;
+  border-radius: 2px;
+  background: var(--vn-control);
+}
+.vn-knob-fader-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 2px;
+  background: var(--vn-accent-soft);
+}
+.vn-knob-fader-snap {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to bottom, var(--vn-accent-line) 1px, transparent 1px);
+  background-repeat: repeat-y;
+  opacity: 0.6;
+}
+/* 0 / 0.5 / 1 marks at the left, the default as a notch at the right */
+.vn-knob-fader-mark,
+.vn-knob-fader-default,
+.vn-knob-fader-line {
+  position: absolute;
+  transform: translateY(-50%);
+}
+.vn-knob-fader-mark {
+  left: -6px;
+  width: 4px;
+  height: 1px;
+  background: var(--vn-text-inert);
+}
+.vn-knob-fader-default {
+  right: -5px;
+  width: 0;
+  height: 0;
+  border-top: 3px solid transparent;
+  border-right: 4px solid var(--vn-text-muted);
+  border-bottom: 3px solid transparent;
+}
+.vn-knob-fader-line {
+  left: -4px;
+  right: -4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--vn-accent);
+}
+/* the speed gauge at the right edge (centre notch = x1; the marker moves with the factor) */
+.vn-knob-fader-speed {
+  position: absolute;
+  right: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: #4a4f56;
+}
+.vn-knob-fader-speed::before {
+  position: absolute;
+  top: 50%;
+  left: -1px;
+  width: 4px;
+  height: 1px;
+  background: #4a4f56;
+  content: '';
+}
+.vn-knob-fader-speed i {
+  position: absolute;
+  left: -2px;
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--vn-accent-line);
+  transform: translateY(-50%);
+}
+.vn-knob-fader-speed[data-x1] i {
+  background: #6b7079;
+}
+.vn-knob-fader-speed:is([data-key], [data-locked]) {
+  background: rgb(74 79 86 / 0.45);
+}
+.vn-knob-fader-speed[data-locked] i {
+  outline: 1px solid var(--vn-accent-line);
+  outline-offset: 1px;
+}
+
+/* mode `zoom`: the knob enlarged in place. A fixed overlay in the body (portaled), scaling from the knob's
+   size around its centre; no pointer events (the knob keeps the capture). */
+.vn-knob-zoom {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  animation: vn-knob-zoom-in var(--vn-knob-zoom-ms) ease-out both;
+}
+.vn-knob-zoom[data-closing] {
+  animation: vn-knob-zoom-out var(--vn-knob-zoom-ms) ease-in both;
+}
+.vn-knob-zoom svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
+}
+.vn-knob-zoom .vn-knob-body {
+  fill: var(--vn-input-hover);
+}
+.vn-knob-zoom .vn-knob-pointer {
+  stroke-width: 6;
+}
+.vn-knob-zoom-num {
+  fill: var(--vn-text);
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes vn-knob-zoom-in {
+  from {
+    transform: scale(var(--vn-knob-zoom-from));
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes vn-knob-zoom-out {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(var(--vn-knob-zoom-from));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vn-knob-zoom,
+  .vn-knob-zoom[data-closing] {
+    animation: none;
+  }
+}

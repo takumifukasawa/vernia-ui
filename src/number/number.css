@@ -1,0 +1,277 @@
+/* ---------- NumberField (NumberField.tsx) ---------- */
+
+.vn-num {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--vn-control-height);
+  border-radius: var(--vn-radius);
+}
+.vn-num-start {
+  border-radius: var(--vn-radius) 0 0 var(--vn-radius);
+}
+.vn-num-mid {
+  border-radius: 0;
+}
+.vn-num-end {
+  border-radius: 0 var(--vn-radius) var(--vn-radius) 0;
+}
+.vn-num-vector {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+.vn-num-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--vn-input);
+  color: var(--vn-text);
+  font-variant-numeric: tabular-nums;
+  /* the same line as a button, so the optical offset rounds the same way */
+  line-height: 1.2;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+  transition: background 140ms;
+}
+.vn-num-box:hover,
+.vn-num[data-dragging] .vn-num-box {
+  background: var(--vn-input-hover);
+}
+.vn-num-box > span:not(.vn-num-text) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+/* flat On style (--vn-flat 1): one stronger flat bar (the dragging shade) and no value line; while dragging
+   it brightens toward the line colour instead */
+.vn-num-bar {
+  background: color-mix(
+    in srgb,
+    var(--vn-accent-soft-active) calc(var(--vn-flat) * 100%),
+    var(--vn-accent-soft)
+  );
+}
+.vn-num[data-dragging] .vn-num-bar {
+  background: color-mix(
+    in srgb,
+    var(--vn-accent-line) calc(var(--vn-flat) * 25%),
+    var(--vn-accent-soft-active)
+  );
+}
+.vn-num-zero {
+  width: 1px;
+  background: var(--vn-border);
+}
+.vn-num-line {
+  width: calc((1 - var(--vn-flat)) * 1px);
+  background: var(--vn-accent-line);
+}
+.vn-num[data-dragging] .vn-num-line {
+  width: calc((1 - var(--vn-flat)) * 3px);
+  margin-left: calc((1 - var(--vn-flat)) * -1px);
+}
+.vn-num-snap-ticks {
+  left: 0;
+  right: 0;
+  background-image: linear-gradient(90deg, rgb(237 238 240 / 0.18) 0 1px, transparent 1px);
+  background-repeat: repeat-x;
+}
+.vn-num-text {
+  position: relative;
+  white-space: nowrap;
+}
+.vn-num-axis {
+  margin-right: var(--vn-gap-related);
+  color: var(--vn-text-inert);
+}
+.vn-num-unit {
+  margin-left: 2px;
+  color: var(--vn-text-inert);
+}
+
+/* ◂ ▸: shown on hover, step the value */
+.vn-num-step {
+  all: unset;
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 100%;
+  color: var(--vn-text-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 140ms;
+}
+.vn-num-step[data-side='dec'] {
+  left: 0;
+  border-radius: inherit;
+}
+.vn-num-step[data-side='inc'] {
+  right: 0;
+}
+.vn-num-step svg {
+  width: 8px;
+  height: 8px;
+  fill: currentColor;
+}
+.vn-num:hover:not([data-dragging]) .vn-num-step {
+  opacity: 1;
+}
+.vn-num-step:hover {
+  background: var(--vn-control-hover);
+  color: var(--vn-text);
+}
+
+/* drag speed, inside the box (continuous): ticks along the bottom edge whose spacing
+   follows the speed (--vn-num-gap from tickGap(): 8 px at x1, denser = faster; slides with the drag)
+   and a thin gauge at the right end: a 2 px track with a notch at x1 in the middle and a marker at
+   log10(speed) (top = x100, bottom = x0.01). Grey at x1, the accent line colour otherwise. */
+.vn-num-box > span.vn-num-ticks:not(#_) {
+  top: auto;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--vn-num-tick) 0 1px,
+    transparent 1px var(--vn-num-gap)
+  );
+}
+.vn-num-ticks,
+.vn-num-speed {
+  --vn-num-gap: 8px;
+  --vn-num-tick: var(--vn-accent-line);
+}
+:is(.vn-num-ticks, .vn-num-speed)[data-x1] {
+  --vn-num-tick: #4a4f56;
+}
+.vn-num-box > span.vn-num-speed:not(#_) {
+  top: 4px;
+  bottom: 4px;
+  right: 7px;
+  width: 2px;
+  border-radius: 1px;
+  background: #4a4f56;
+}
+/* the x1 notch */
+.vn-num-speed::before {
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  width: 6px;
+  height: 1px;
+  background: #4a4f56;
+  content: '';
+}
+.vn-num-speed i {
+  position: absolute;
+  left: -3px;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--vn-num-tick);
+  transform: translateY(-50%);
+}
+
+/* keys: Shift (x10) / Alt (x0.1) light a cap at the gauge's top / bottom end; Q shows a
+   magnet glyph at the left end (and the snap ticks on a bar) */
+.vn-num-speed[data-key]::after {
+  position: absolute;
+  left: -1px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--vn-accent-line);
+  content: '';
+}
+/* a scale key fixes the speed: the vertical track is inactive (dim), the marker shows the factor */
+.vn-num-box > span.vn-num-speed[data-fixed]:not(#_) {
+  background: rgb(74 79 86 / 0.45);
+}
+.vn-num-speed[data-fixed]::before {
+  opacity: 0.45;
+}
+/* Ctrl locks the vertical speed: the track is dim like a fixed one and the marker gets a
+   small bar across it (no text) */
+.vn-num-box > span.vn-num-speed[data-locked]:not(#_) {
+  background: rgb(74 79 86 / 0.45);
+}
+.vn-num-speed[data-locked]::before {
+  opacity: 0.45;
+}
+.vn-num-speed[data-locked] i::after {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 12px;
+  height: 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--vn-num-tick);
+  border-radius: 1px;
+  content: '';
+}
+.vn-num-speed[data-key='up']::after {
+  top: -4px;
+}
+.vn-num-speed[data-key='down']::after {
+  bottom: -4px;
+}
+.vn-num-box > span.vn-num-snap-glyph:not(#_) {
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  display: flex;
+  align-items: center;
+  color: var(--vn-accent-line);
+}
+.vn-num-snap-glyph svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* typing: the leading ƒ says an expression is accepted */
+.vn-num[data-typing] {
+  display: flex;
+}
+.vn-num-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 22px;
+  border: 0;
+  border-radius: inherit;
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 0;
+  background: var(--vn-input);
+  color: var(--vn-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.vn-num-fx {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  color: var(--vn-text-inert);
+  font:
+    italic 13px / var(--vn-control-height) Georgia,
+    serif;
+  pointer-events: none;
+}
+
+/* optical centring: a top padding moves the centred value down by half of it (theme opticalY) */
+.vn .vn-num-box {
+  padding-top: var(--vn-optical-y);
+}

@@ -1,0 +1,206 @@
+/*
+ * The time inputs (Time.tsx). The timecode field is a filled box of the control height
+ * with a clock glyph at the left and tabular digits; the segment under the pointer lights on hover,
+ * the dragged one takes the accent line colour, and with Q (one unit only) the others dim.
+ * No container-type on the field or its wrapper: a size container would become the containing
+ * block of the position: fixed clock.
+ */
+.vn-time-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vn-gap-related);
+  width: 100%;
+  min-width: 0;
+}
+.vn .vn-time {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--vn-control-height);
+  padding: var(--vn-optical-y) var(--vn-padding) 0;
+  border-radius: var(--vn-radius);
+  background: var(--vn-input);
+  color: var(--vn-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.vn .vn-time:hover,
+.vn .vn-time[data-dragging] {
+  background: var(--vn-input-hover);
+}
+.vn .vn-time:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn-time-icon {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: calc(var(--vn-optical-y) * -1);
+  fill: none;
+  stroke: var(--vn-text-muted);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.vn-time-digits {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+}
+.vn-time-sep {
+  color: var(--vn-text-inert);
+}
+.vn-time-seg {
+  border-radius: 2px;
+  transition:
+    background 140ms,
+    opacity 140ms;
+}
+.vn-time:not([data-dragging], [data-field-state='disabled']) .vn-time-seg:hover {
+  background: var(--vn-control-hover);
+}
+.vn-time-seg[data-active] {
+  background: var(--vn-accent-soft);
+  color: var(--vn-accent-line);
+}
+.vn-time[data-only-unit] .vn-time-seg:not([data-active]),
+.vn-time[data-only-unit] .vn-time-sep {
+  opacity: 0.4;
+}
+.vn .vn-time[data-field-state='disabled'] .vn-time-sep,
+.vn .vn-time[data-field-state='disabled'] .vn-time-icon {
+  opacity: 0.6;
+}
+/* the drag's speed ticks along the bottom edge (NumberField's strip) */
+.vn-time-ticks {
+  --vn-num-gap: 8px;
+  --vn-num-tick: var(--vn-accent-line);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 0 0 var(--vn-radius) var(--vn-radius);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--vn-num-tick) 0 1px,
+    transparent 1px var(--vn-num-gap)
+  );
+  pointer-events: none;
+}
+.vn-time-ticks[data-x1] {
+  --vn-num-tick: #4a4f56;
+}
+
+/* typing: the same box as an input */
+.vn .vn-time-input {
+  all: unset;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.vn .vn-time-typing {
+  cursor: text;
+}
+.vn .vn-time-typing:focus-within {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn .vn-time-typing:has(.vn-time-input[aria-invalid='true']) {
+  box-shadow: inset 0 0 0 1px var(--vn-error);
+}
+
+/* Timecode `clock`: the clock, a fixed popover (placed by placePopover; no layout shift) */
+.vn-time-clock {
+  position: fixed;
+  z-index: 50;
+  width: 72px;
+  height: 72px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgb(36 38 41 / 0.97);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+.vn-time-clock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vn-time-dial {
+  fill: var(--vn-input);
+}
+.vn-time-arc {
+  fill: var(--vn-accent-soft);
+}
+.vn-time-mark {
+  stroke: var(--vn-text-inert);
+  stroke-width: 2;
+}
+.vn-time-hand {
+  stroke: var(--vn-text-muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.vn-time-hand[data-active] {
+  stroke: var(--vn-accent);
+  stroke-width: 4;
+  opacity: 1;
+}
+.vn-time-hub {
+  fill: var(--vn-accent);
+}
+
+/* the frame rate strip under the field (not in a row) */
+.vn-time-rate {
+  display: flex;
+}
+
+/* FramesField: the SMPTE readout inside the frames field, on hover / focus; hidden in narrow fields */
+.vn-frames {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.vn-frames-smpte {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  padding-top: var(--vn-optical-y);
+  color: var(--vn-text-inert);
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms;
+}
+.vn-frames:is(:hover, :focus-within) .vn-frames-smpte {
+  opacity: 1;
+}
+.vn-frames:has([data-field-state='disabled']) .vn-frames-smpte,
+.vn-frames:has([data-typing]) .vn-frames-smpte {
+  display: none;
+}
+@container (max-width: 15em) {
+  .vn-frames-smpte {
+    display: none;
+  }
+}

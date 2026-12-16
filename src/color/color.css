@@ -1,0 +1,450 @@
+/*
+ * The colour inputs (ColorPopover, ColorDragField, ColorStrips, ColorStripsPopover, ColorWheel,
+ * ColorDisc). Scoped to the theme root, so its height / radius / accent / greys apply. Sizes follow
+ * the control height (--vn-control-height) so every input fits a 16-24 px row.
+ */
+.vn-color-row {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--vn-gap-related);
+  width: 100%;
+  min-width: 0;
+}
+.vn .vn-color-hex {
+  /* the hex text is cut last (it shrinks below 7.5em only after the glyph is gone) */
+  flex: 0 1 7.5em;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vn .vn-color-grow {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+/* the swatch: a square of the control height; left half opaque, right half its alpha over the
+   checkerboard (swatchStyle) */
+.vn-color-swatch {
+  all: unset;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--vn-control-height);
+  height: var(--vn-control-height);
+  border-radius: var(--vn-radius);
+  background-size:
+    auto,
+    auto,
+    8px 8px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+button.vn-color-swatch {
+  cursor: pointer;
+}
+button.vn-color-swatch:hover {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+button.vn-color-swatch:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+button.vn-color-swatch[aria-expanded='true'] {
+  box-shadow:
+    inset 0 0 0 1px var(--vn-accent),
+    inset 0 0 0 2px var(--vn-panel);
+}
+
+/* the drag ticks of NumberField (same look: 3 px along the bottom edge, accent unless x1) */
+.vn-color-ticks {
+  --vn-num-gap: 8px;
+  --vn-num-tick: var(--vn-accent-line);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--vn-num-tick) 0 1px,
+    transparent 1px var(--vn-num-gap)
+  );
+  pointer-events: none;
+}
+.vn-color-ticks[data-x1] {
+  --vn-num-tick: #4a4f56;
+}
+/* Q held = snap: taller ticks and a magnet glyph at the left end */
+.vn-color-ticks[data-snap] {
+  height: 5px;
+}
+.vn-color-snap-glyph {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  color: var(--vn-accent-line);
+  pointer-events: none;
+}
+.vn-color-snap-glyph svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* ---------- ColorPopover ---------- */
+
+.vn-color-popover {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 216px;
+  padding: var(--vn-gap-control);
+  border-radius: var(--vn-radius-popup);
+  background: rgb(36 38 41 / 0.97);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+.vn-color-plane {
+  position: relative;
+  height: 132px;
+  border-radius: var(--vn-radius);
+  background-image:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  cursor: crosshair;
+  touch-action: none;
+}
+.vn-color-plane:focus-visible,
+.vn-color-pick-strip:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn-color-thumb {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3px rgb(0 0 0 / 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.vn-color-pick-strip {
+  position: relative;
+  height: 12px;
+  border-radius: var(--vn-radius);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.vn-color-pick-strip[data-channel='a'] {
+  background-size:
+    auto,
+    8px 8px;
+}
+.vn-color-strip-thumb {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 4px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.vn-color-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vn-color-chip {
+  all: unset;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--vn-radius);
+  background-size:
+    auto,
+    auto,
+    6px 6px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  cursor: pointer;
+}
+.vn-color-chip:hover {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+}
+.vn-color-chip:focus-visible,
+.vn-color-chip[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1px var(--vn-accent),
+    inset 0 0 0 2px rgb(36 38 41);
+}
+
+/* ---------- ColorDragField: drag in the field ---------- */
+
+.vn-cdrag {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--vn-gap-related);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--vn-control-height);
+  padding-right: 6px;
+  overflow: hidden;
+  border-radius: var(--vn-radius);
+  background: var(--vn-input);
+  color: var(--vn-text);
+  line-height: 1.2;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+  transition: background 140ms;
+}
+.vn-cdrag:hover,
+.vn-cdrag[data-dragging] {
+  background: var(--vn-input-hover);
+}
+.vn-cdrag:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 0;
+}
+/* the swatch is the field's left end: square corners on the inside */
+.vn-cdrag > .vn-color-swatch {
+  border-radius: var(--vn-radius) 0 0 var(--vn-radius);
+}
+.vn-cdrag-text {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-top: var(--vn-optical-y);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the channel indicator: four bands stacked, each a tiny gradient strip; the active one is bright
+   with a marker at its value, the others dim */
+.vn-cdrag-channels {
+  display: flex;
+  flex: 0 1 36px;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 14px;
+  padding: 2px 0;
+  cursor: ns-resize;
+}
+.vn-cdrag-band {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-height: 0;
+}
+.vn-cdrag-strip {
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  opacity: 0.6;
+  transition: opacity 140ms;
+}
+.vn-cdrag-strip[data-channel='a'] {
+  background-size:
+    auto,
+    2px 2px;
+}
+.vn-cdrag-band[data-active] .vn-cdrag-strip {
+  height: 3px;
+  opacity: 1;
+}
+.vn-cdrag-mark {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 7px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- ColorStrips: inline strips ---------- */
+
+.vn-cstrips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+.vn-cstrips-chevron {
+  all: unset;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: var(--vn-control-height);
+  border-radius: var(--vn-radius);
+  color: var(--vn-text-inert);
+  cursor: pointer;
+}
+.vn-cstrips-chevron:hover {
+  background: var(--vn-control-hover);
+  color: var(--vn-text);
+}
+.vn-cstrips-chevron:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+}
+.vn-cstrips-chevron svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  transition: transform 140ms;
+}
+.vn-cstrips-chevron[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.vn-cstrips-strips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* a strip = a ranged NumberField bar whose track is the channel's gradient */
+.vn-cstrips-strip {
+  position: relative;
+  box-sizing: border-box;
+  height: var(--vn-control-height);
+  overflow: hidden;
+  border-radius: var(--vn-radius);
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+.vn-cstrips-strip[data-channel='a'] {
+  background-size:
+    auto,
+    8px 8px;
+}
+.vn-cstrips-strip:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn-cstrips-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+.vn-cstrips-strip[data-dragging] .vn-cstrips-line {
+  width: 4px;
+  margin-left: -2px;
+}
+/* the ticks sit on a light gradient too: a dark edge keeps them visible */
+.vn-cstrips-strip .vn-color-ticks {
+  background-color: rgb(0 0 0 / 0.35);
+}
+
+/* ---------- ColorWheel: hue wheel (inside the popover) ---------- */
+
+.vn-cwheel {
+  position: relative;
+  align-self: center;
+  width: 192px;
+  height: 192px;
+  touch-action: none;
+  cursor: crosshair;
+}
+/* sizes are the model's fractions of the box: ring 0.4..0.5, square half-side 0.26 */
+.vn-cwheel-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 79.5%, #000 80.5%);
+  mask: radial-gradient(circle closest-side, transparent 79.5%, #000 80.5%);
+}
+.vn-cwheel-square {
+  position: absolute;
+  left: 24%;
+  top: 24%;
+  width: 52%;
+  height: 52%;
+  border-radius: var(--vn-radius);
+  background-image:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+}
+.vn-cwheel-ring:focus-visible,
+.vn-cwheel-square:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn-cwheel > .vn-color-thumb {
+  pointer-events: none;
+}
+
+/* ---------- ColorDisc: hue disc (inside the popover) ---------- */
+
+.vn-cwheel-disc {
+  border-radius: 50%;
+}
+.vn-cwheel-disc:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+
+/* ColorStripsPopover's preview band (opened colour | current colour), 40px, no layout shift */
+.vn-cstrips-band {
+  display: flex;
+  height: 40px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--vn-radius);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+}
+.vn-cstrips-band-old,
+.vn-cstrips-band-new {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 50%;
+  min-width: 0;
+}
+.vn-cstrips-band-old {
+  cursor: pointer;
+}
+.vn-cstrips-band-old:hover,
+.vn-cstrips-band-old:focus-visible {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 85%);
+}
+.vn-cstrips-band-old i,
+.vn-cstrips-band-new i {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 4px;
+}
+
+/* ---------- narrow fields drop parts in a fixed order ----------
+   ColorDragField's channel strip shrinks (flex, above) down to 14 px and
+   hides, and the hex text is cut with an ellipsis last. .vn-cdrag and .vn-color-row are size containers. */
+.vn-cdrag > .vn-cdrag-text {
+  /* natural width; shrinks (nearly) only after the channel strip is at its minimum */
+  flex: 1 1 auto;
+  flex-shrink: 0.001;
+}
+@container (max-width: 8.5em) {
+  .vn-cdrag > .vn-cdrag-channels {
+    display: none;
+  }
+}
