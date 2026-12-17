@@ -5,7 +5,7 @@
  * value line. A strip drags like a ranged NumberField bar: a press away from the line jumps
  * there, a press on the line nudges from the value; the pointer's height sets the speed (same
  * continuous rule and ticks); a click without moving jumps to the point. Hue wraps around.
- * Keys: Shift x10 / Alt x0.1 / Q snap while dragging (read mid-drag); ← → step 0.01, Shift = the
+ * Keys: Control largest step / Alt smallest / Shift hold speed / Q snap while dragging (read mid-drag); ← → step 0.01, Shift = the
  * snap interval, Alt = 0.001.
  */
 import { useRef, useState } from 'react';

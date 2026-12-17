@@ -1,17 +1,17 @@
 /**
  * The pure part of the Knob (Knob.tsx), a 0..1 value on a round knob.
  * - The arc runs from 7:30 to 4:30 (270°, angles in degrees clockwise from 12 o'clock).
- * - Dragging is vertical (up = more): KNOB_PX_PER_RANGE px cross the whole range at x1; Shift x10,
- *   Alt x0.1, Q snaps to KNOB_SNAP. The perpendicular (sideways) offset from the press changes the
+ * - Dragging is vertical (up = more): KNOB_PX_PER_RANGE px cross the whole range at x1; Control the
+ *   largest step (x100), Alt the smallest (x0.01), Q snaps to KNOB_SNAP. The perpendicular (sideways) offset from the press changes the
  *   speed continuously, the way the number field's vertical offset does (speedAt with the x axis
- *   turned into its y: right = faster, left = finer), so Ctrl can hold the current factor.
+ *   turned into its y: right = faster, left = finer), so Shift can hold the current factor.
  * - The fader (modes `fader` and `absolute`) is a fixed overlay beside the knob whose track is KNOB_PX_PER_RANGE tall, so
  *   at x1 its value line stays under the pointer.
  */
 import type { Rect, Size } from '../geometry';
 export type { Rect, Size } from '../geometry';
 
-import { clampToView, placeBeside } from '../core';
+import { clampToView, gaugePos, placeBeside, SPEED_MAX_EXP } from '../core';
 
 export const KNOB_MIN_DEG = -135;
 export const KNOB_MAX_DEG = 135;
@@ -128,8 +128,9 @@ export function placeFader(
 
 // ---------- D: the knob enlarged in place ----------
 
-/** The enlarged knob scales up / down over this long (ms); 0 under prefers-reduced-motion. */
-export const KNOB_ZOOM_MS = 100;
+/** D's enlarged knob and E's large arc scale up / down over this long (ms); 0 under
+ * prefers-reduced-motion. */
+export const KNOB_ZOOM_MS = 60;
 /** The overlay (A's fader, D's enlarged knob) opens after a move of this many px ... */
 export const KNOB_PRESS_PX = 3;
 /** ... or after the press has been held this long (ms), so a double-click never flashes it. */
@@ -139,10 +140,68 @@ export const KNOB_PRESS_HOLD_MS = 150;
 export const pressOpens = (movedPx: number, heldMs: number): boolean =>
   movedPx >= KNOB_PRESS_PX || heldMs >= KNOB_PRESS_HOLD_MS;
 
-/** The enlarged knob's diameter (px) for a knob of diameter `d`: ~3-4x a row knob (72), 2x the 32 px one (64). */
-export const zoomDiameter = (d: number): number => (d >= 30 ? 64 : 72);
+/** The enlarged knob's diameter (px) for a knob of diameter `d`: a little larger, ~2x a row knob
+ * (40), 1.5x the 32 px one (48); the size it opens at on hover and keeps while dragging. */
+export const zoomDiameter = (d: number): number => (d >= 30 ? 48 : 40);
 
 export const ZOOM_MARGIN_PX = 4;
+/** The number by the enlarged knob: its gap from the circle, its width (4 tabular digits at 10 px,
+ * with its padding) and its height. */
+export const ZOOM_NUM_GAP_PX = 4;
+export const ZOOM_NUM_W = 30;
+export const ZOOM_NUM_H = 14;
+
+/** D's speed gauge lies in the arc's bottom gap (135°..225°), inside these angles: fastest at
+ * GAP_GAUGE_FAST (right), x1 at 180° (bottom), finest at GAP_GAUGE_SLOW (left). */
+export const GAP_GAUGE_FAST = 150;
+export const GAP_GAUGE_SLOW = 210;
+
+/** The angle of the speed marker in the bottom gap for log10 speed `exp` (gaugePos's scale:
+ * x100 .. x0.01). */
+export const gapGaugeAngle = (exp: number): number =>
+  GAP_GAUGE_FAST + (GAP_GAUGE_SLOW - GAP_GAUGE_FAST) * gaugePos(exp);
+
+// ---------- E: the knob's arc drawn large around it while dragging ----------
+
+/** E's large arc's diameter (px) for a knob of diameter `d`: a step up, 4x a row knob (72), 3x
+ * the 32 px one (96). It is placed like D's enlarged knob (placeZoom with this size). */
+export const ringDiameter = (d: number): number => (d >= 30 ? 96 : 72);
+
+/** B's speed dial: radial ticks inside the circle, like a clock's, fixed (they do not turn).
+ * x1 has a clock's 12; the count runs linearly to DIAL_MAX at the sideways drag's fastest (x100) and
+ * to DIAL_MIN at its finest (x0.01; Control / Alt beyond stay there), so the fastest ticks stay apart and read as lines. */
+export const DIAL_X1 = 12;
+export const DIAL_MIN = 5;
+export const DIAL_MAX = 18;
+
+/** Whether angle `t` (degrees clockwise from 12 o'clock) lies in the arc's bottom gap (the 90°
+ * around 6 o'clock outside the 270° arc), where E's dial would cross the number under the knob. */
+export const inArcGap = (t: number): boolean => Math.abs((((t % 360) + 360) % 360) - 180) < 45;
+
+/** The dial's tick angles (degrees clockwise from 12 o'clock) for log10 speed `exp`: evenly
+ * around the circle from 12 o'clock; more ticks = a larger step. */
+export function dialTicks(exp: number): number[] {
+  const t = Math.max(-1, Math.min(1, exp / SPEED_MAX_EXP));
+  const count = Math.round(DIAL_X1 + (t >= 0 ? DIAL_MAX - DIAL_X1 : DIAL_X1 - DIAL_MIN) * t);
+  return Array.from({ length: count }, (_, i) => (i * 360) / count);
+}
+
+/** Sideways travel (px) from the press that does not change the speed (the fader is beside the
+ * knob, so reaching it must not change the drag); beyond it the speed rule's own dead zone and
+ * decades apply. */
+export const SIDEWAYS_FREE_PX = 30;
+
+/** The sideways offset from the press turned into the speed rule's vertical offset (speedAt: up =
+ * negative = faster): right of the press = a larger step, left = a smaller one, nothing within
+ * SIDEWAYS_FREE_PX either way. */
+export const sidewaysY = (dx: number): number => {
+  const beyond = Math.max(0, Math.abs(dx) - SIDEWAYS_FREE_PX);
+  return beyond === 0 ? 0 : -Math.sign(dx) * beyond;
+};
+
+/** Where the knob's number is: always under the knob (`below`, the default), or beside it on
+ * hover / focus / drag (`beside`, fits a control-height row). */
+export type KnobReadout = 'below' | 'beside';
 
 export type ZoomPlacement = {
   left: number;
@@ -153,16 +212,36 @@ export type ZoomPlacement = {
   /** the knob's centre inside the overlay (px), the animation's transform-origin */
   originX: number;
   originY: number;
+  /** where the number goes: `below` / `above` (readout `below`; above when the bottom does not
+   * fit), `right` / `left` (readout `beside`; left when the right does not fit) */
+  numSide: 'below' | 'above' | 'right' | 'left';
 };
 
-/** Centred on the knob, shifted (not flipped) to stay inside the viewport margin. */
-export function placeZoom(knob: Rect, view: Size): ZoomPlacement {
-  const size = zoomDiameter(knob.width);
+/** Centred on the knob, shifted (not flipped) to stay inside the viewport margin; the number
+ * below it (readout `below`) or on its right (`beside`), flipped when that side does not fit. */
+export function placeZoom(
+  knob: Rect,
+  view: Size,
+  readout: KnobReadout = 'below',
+  size: number = zoomDiameter(knob.width),
+): ZoomPlacement {
   const cx = knob.left + knob.width / 2;
   const cy = knob.top + knob.height / 2;
   const m = ZOOM_MARGIN_PX;
   const left = clampToView(cx - size / 2, size, view.width, m);
   const top = clampToView(cy - size / 2, size, view.height, m);
+  const numSide =
+    readout === 'below'
+      ? top + size + ZOOM_NUM_GAP_PX + ZOOM_NUM_H > view.height - m
+        ? 'above'
+        : 'below'
+      : placeBeside(
+          { left, top, width: size, height: size },
+          ZOOM_NUM_W,
+          view.width,
+          ZOOM_NUM_GAP_PX,
+          m,
+        ).side;
   return {
     left,
     top,
@@ -170,5 +249,6 @@ export function placeZoom(knob: Rect, view: Size): ZoomPlacement {
     scale: knob.width / size,
     originX: cx - left,
     originY: cy - top,
+    numSide,
   };
 }

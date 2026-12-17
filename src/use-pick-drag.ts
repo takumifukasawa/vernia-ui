@@ -1,6 +1,6 @@
 /**
  * Pointer capture for absolute picks (a plane, strip, wheel or disc) with the drag keys. A press
- * sets the value under the pointer; while Shift (x10) or Alt / Option (x0.1) is held the pick
+ * sets the value under the pointer; while Control (x10) or Alt / Option (x0.1) is held the pick
  * follows a virtual pointer that moves by the pointer's motion times the factor
  * (virtual-pointer.ts), so the handle leaves the pointer and the change of speed is visible. Q asks
  * the owner to snap (`snap` in `set`; `snap` in the result shows the snap mark). Keys are read

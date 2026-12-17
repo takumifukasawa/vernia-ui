@@ -27,11 +27,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('the Inputs lab shows the Knob variants A / B / C / D, the rows and the states', () => {
+it('the Inputs lab shows the Knob variants A / B / C / D / E, the rows and the states', () => {
   act(() => root.render(<InputsLabPage kinds={[KNOB_KIND]} />));
   const kind = host.querySelector('section[data-kind="knob"]')!;
   const cards = [...kind.querySelectorAll('.lab-variant[data-variant]')];
-  expect(cards.map((c) => c.getAttribute('data-variant'))).toEqual(['A', 'B', 'C', 'D']);
+  expect(cards.map((c) => c.getAttribute('data-variant'))).toEqual(['A', 'B', 'C', 'D', 'E']);
   for (const c of cards) {
     // a row-size knob and a big one, on the shared value
     const knobs = [...c.querySelectorAll('[role="slider"].vn-knob-knob')];
@@ -43,9 +43,9 @@ it('the Inputs lab shows the Knob variants A / B / C / D, the rows and the state
     expect(c.querySelector('.vn-knob-readout')!.textContent).toBe('0.42');
     expect(c.querySelector('.vn-knob-fader')).toBeNull();
   }
-  expect(kind.querySelectorAll('[data-testid="lab-rows-knob"] [role="slider"]')).toHaveLength(4);
+  expect(kind.querySelectorAll('[data-testid="lab-rows-knob"] [role="slider"]')).toHaveLength(5);
   const trios = [...kind.querySelectorAll('[data-testid="lab-states-knob"] .lab-state-trio')];
-  expect(trios).toHaveLength(4);
+  expect(trios).toHaveLength(5);
   for (const t of trios) {
     const [n, d, i] = [...t.querySelectorAll('.lab-state-cell')];
     expect(n!.querySelector('[data-field-state]')).toBeNull();

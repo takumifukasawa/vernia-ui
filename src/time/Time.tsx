@@ -3,7 +3,7 @@
  * at a frame rate (time-model.ts). Non-verbal cues only; the names and keys go to aria-label / title.
  * - `Timecode`: HH:MM:SS:FF in tabular digits. Hover lights the segment under the pointer;
  *   a sideways drag on a segment changes that unit (NumberField's vertical speed rule and
- *   Shift x10 / Alt x0.1, use-drag-value.ts). Mid-drag H / M / S / F pick the unit (it stays picked) and
+ *   Control largest step / Alt smallest / Shift hold speed, use-drag-value.ts). Mid-drag H / M / S / F pick the unit (it stays picked) and
  *   Q changes only the selected unit's digits (no carry; the other segments dim). A click types
  *   (a timecode, frames "855f" or seconds "1.5s"); right-click switches SMPTE <-> frames; Escape
  *   during a drag restores.
@@ -213,7 +213,7 @@ export function Timecode(p: TimeInputProps & { clock?: boolean }) {
         title={
           p.disabled
             ? `${name} (read-only)`
-            : `${name}: drag a unit sideways, click to type, right-click = timecode / frames (dragging: H M S F unit, Q this unit only, Shift x10, ${KEYS.alt} x0.1)`
+            : `${name}: drag a unit sideways, click to type, right-click = timecode / frames (dragging: H M S F unit, Q this unit only, Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed)`
         }
         data-display={display}
         data-dragging={dragging || undefined}

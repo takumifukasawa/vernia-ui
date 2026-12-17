@@ -1,7 +1,8 @@
 /*
  * The Knob (Knob.tsx). A round knob of the control height in a row (32 px big) with a
- * 270° track, the value arc in the accent and a pointer line; the number beside it shows on
- * hover / focus / drag (reserved space, no layout shift). The fader (modes `fader` and `absolute`) is a fixed overlay
+ * 270° track, the value arc in the accent and a pointer line; the number is always under it
+ * (`data-readout='below'`, the knob and the number stacked) or beside it on hover / focus / drag
+ * (`beside`; reserved space, no layout shift). The fader (modes `fader` and `absolute`) is a fixed overlay
  * beside the knob. No container-type on .vn-knob or its parents here: it would become the containing
  * block of the fixed fader.
  */
@@ -33,6 +34,11 @@
   outline: var(--vn-ring-width) solid var(--vn-focus);
   outline-offset: 1px;
 }
+/* no focus ring while dragging or while E's large arc is out: the ring would read as one more
+   circle around the knob */
+.vn .vn-knob:is([data-dragging], [data-ring]) .vn-knob-knob:focus-visible {
+  outline: none;
+}
 .vn-knob-knob svg {
   display: block;
   width: 100%;
@@ -61,11 +67,21 @@
   stroke-width: 7;
   stroke-linecap: round;
 }
-.vn-knob-bar-bg {
-  fill: var(--vn-control);
+/* B's speed dial while dragging (SVG units): radial ticks inside the circle, under the pointer;
+   grey at x1, lighter at other speeds, brighter with Control / Alt, accent when locked (Shift) */
+.vn-knob-dial line {
+  stroke: var(--vn-text-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
 }
-.vn-knob-bar {
-  fill: var(--vn-accent-line);
+.vn-knob-dial[data-x1] line {
+  stroke: #6b7079;
+}
+.vn-knob-dial[data-key] line {
+  stroke: var(--vn-text);
+}
+.vn-knob-dial[data-locked] line {
+  stroke: var(--vn-accent-line);
 }
 
 /* the number: reserved, shown on hover / focus / drag (hidden while the fader shows it) */
@@ -85,6 +101,39 @@
   )
   .vn-knob-readout {
   opacity: 1;
+}
+
+/* readout `below`: the knob over its number, the number always shown (hidden while an overlay
+   shows its own; its space stays) */
+.vn-knob[data-readout='below'] {
+  position: relative;
+  flex-direction: column;
+  gap: 1px;
+  height: auto;
+}
+.vn-knob[data-readout='below'] .vn-knob-readout {
+  min-width: 4ch;
+  color: var(--vn-text-muted);
+  line-height: 12px;
+  text-align: center;
+  opacity: 1;
+}
+.vn-knob[data-readout='below']:is(:hover, :focus-within, [data-dragging]) .vn-knob-readout {
+  color: var(--vn-text);
+}
+.vn-knob[data-readout='below'][data-open] .vn-knob-readout {
+  opacity: 0;
+}
+.vn-knob[data-readout='below']:has([data-field-state='disabled']) .vn-knob-readout {
+  color: var(--vn-text-inert);
+}
+/* typing in place of the number below: over it (absolute, centred), so nothing moves */
+.vn-knob[data-readout='below'] .vn-knob-typing {
+  position: absolute;
+  top: calc(var(--vn-knob-d) + 1px);
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
 }
 
 /* disabled: no fill, a line around, the arc dim grey; invalid: the shared ring (field-state.css)
@@ -247,33 +296,115 @@
   outline-offset: 1px;
 }
 
-/* mode `zoom`: the knob enlarged in place. A fixed overlay in the body (portaled), scaling from the knob's
-   size around its centre; no pointer events (the knob keeps the capture). */
+/* D's speed gauge in the arc's bottom gap (the fader's gauge as an arc; SVG units of the 100-wide
+   viewBox): grey marker at x1, accent otherwise; Control / Alt or the lock tint the track; the
+   lock (Shift) rings the marker */
+.vn-knob-gap-track {
+  fill: none;
+  stroke: #4a4f56;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.vn-knob-gap:is([data-key], [data-locked]) .vn-knob-gap-track {
+  stroke: #6b7079;
+}
+.vn-knob-gap-notch {
+  stroke: #4a4f56;
+  stroke-width: 2.5;
+}
+.vn-knob-gap-marker {
+  fill: var(--vn-accent-line);
+}
+.vn-knob-gap[data-x1] .vn-knob-gap-marker {
+  fill: #9aa0a8;
+}
+.vn-knob-gap-lock {
+  fill: none;
+  stroke: var(--vn-accent-line);
+  stroke-width: 3;
+}
+
+/* mode `zoom`: the knob enlarged a little in place on hover. A fixed overlay in the body (portaled),
+   scaling from the knob's size around its centre; while open it is the hit area (drag, wheel,
+   double-click), and while it scales back down the pointer goes through to the knob. */
 .vn-knob-zoom {
   position: fixed;
   z-index: 60;
-  pointer-events: none;
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
   animation: vn-knob-zoom-in var(--vn-knob-zoom-ms) ease-out both;
 }
+/* E: while the large arc is out (opening, open or closing), the knob's own arc hides: the arc
+   reads as growing out of the knob and back */
+.vn-knob[data-ring] .vn-knob-knob :is(.vn-knob-track, .vn-knob-value) {
+  visibility: hidden;
+}
+/* E: only the outer arc, large, around the knob in place; drawn only (the knob keeps the press) */
+.vn-knob-zoom[data-ring] {
+  pointer-events: none;
+}
+.vn-knob-zoom[data-ring] :is(.vn-knob-track, .vn-knob-value) {
+  stroke-width: 6;
+}
+.vn-knob-zoom[data-ring] .vn-knob-pointer {
+  stroke-width: 4;
+}
+.vn-knob-zoom[data-ring] .vn-knob-dial line {
+  stroke-width: 2;
+}
 .vn-knob-zoom[data-closing] {
+  pointer-events: none;
   animation: vn-knob-zoom-out var(--vn-knob-zoom-ms) ease-in both;
 }
 .vn-knob-zoom svg {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
   filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
 }
 .vn-knob-zoom .vn-knob-body {
   fill: var(--vn-input-hover);
 }
 .vn-knob-zoom .vn-knob-pointer {
-  stroke-width: 6;
+  stroke-width: 7;
 }
+/* the number beside the enlarged knob (ZOOM_NUM_GAP_PX / ZOOM_NUM_W in knob-model.ts): on the
+   panel colour, since it can lie over the next control */
 .vn-knob-zoom-num {
-  fill: var(--vn-text);
-  font-size: 19px;
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 30px;
+  padding: 0 3px;
+  border-radius: var(--vn-radius);
+  background: var(--vn-panel);
+  color: var(--vn-text);
+  font-size: 10px;
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.vn-knob-zoom[data-num-side='below'] .vn-knob-zoom-num {
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.vn-knob-zoom[data-num-side='above'] .vn-knob-zoom-num {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.vn-knob-zoom[data-num-side='right'] .vn-knob-zoom-num {
+  left: calc(100% + 4px);
+}
+.vn-knob-zoom[data-num-side='left'] .vn-knob-zoom-num {
+  right: calc(100% + 4px);
 }
 @keyframes vn-knob-zoom-in {
   from {

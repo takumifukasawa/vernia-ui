@@ -1,3 +1,4 @@
+import { newSpeedState, speedAt } from '../core';
 import { describe, expect, it } from 'vitest';
 import {
   KNOB_PX_PER_RANGE,
@@ -19,6 +20,14 @@ import {
   valueAtTrackY,
   valueToAngle,
   type FaderBox,
+  GAP_GAUGE_FAST,
+  GAP_GAUGE_SLOW,
+  gapGaugeAngle,
+  dialTicks,
+  inArcGap,
+  ringDiameter,
+  SIDEWAYS_FREE_PX,
+  sidewaysY,
 } from './knob-model';
 
 describe('knob value <-> angle', () => {
@@ -106,19 +115,82 @@ describe('fader placement', () => {
   });
 });
 
+describe('sideways speed', () => {
+  it('right = a larger step, left = a smaller one, beyond the free zone', () => {
+    expect(sidewaysY(0)).toBe(0);
+    expect(sidewaysY(SIDEWAYS_FREE_PX)).toBe(0);
+    expect(sidewaysY(-SIDEWAYS_FREE_PX)).toBe(0);
+    expect(sidewaysY(SIDEWAYS_FREE_PX + 40)).toBe(-40);
+    expect(sidewaysY(-SIDEWAYS_FREE_PX - 40)).toBe(40);
+    const right = speedAt(newSpeedState(0), sidewaysY(150), 0, false).exp;
+    const left = speedAt(newSpeedState(0), sidewaysY(-150), 0, false).exp;
+    expect(right).toBeGreaterThan(0);
+    expect(left).toBeLessThan(0);
+  });
+});
+
+describe('the speed dial inside the circle', () => {
+  it('the arc’s bottom gap is the 90° around 6 o’clock', () => {
+    expect(dialTicks(0).filter((t) => !inArcGap(t))).toEqual([
+      0, 30, 60, 90, 120, 240, 270, 300, 330,
+    ]);
+    expect(inArcGap(135)).toBe(false);
+    expect(inArcGap(-150)).toBe(true);
+  });
+
+  it('x1: a clock’s 12 ticks from 12 o’clock, not turning with the value', () => {
+    const t = dialTicks(0);
+    expect(t).toHaveLength(12);
+    expect(t[0]).toBe(0);
+    expect(t[1]).toBeCloseTo(30);
+  });
+
+  it('a larger step draws more ticks, a smaller one fewer, within 5..18', () => {
+    expect(dialTicks(1).length).toBeGreaterThan(12);
+    expect(dialTicks(-1).length).toBeLessThan(12);
+    expect(dialTicks(2)).toHaveLength(18);
+    expect(dialTicks(99)).toHaveLength(18);
+    expect(dialTicks(-2)).toHaveLength(5);
+    expect(dialTicks(-99)).toHaveLength(5);
+  });
+});
+
+describe('the speed gauge in the bottom gap', () => {
+  it('x1 at the bottom, faster to the right (smaller angle), finer to the left', () => {
+    expect(gapGaugeAngle(0)).toBe(180);
+    expect(gapGaugeAngle(1)).toBeLessThan(180);
+    expect(gapGaugeAngle(-1)).toBeGreaterThan(180);
+    expect(gapGaugeAngle(99)).toBe(GAP_GAUGE_FAST);
+    expect(gapGaugeAngle(-99)).toBe(GAP_GAUGE_SLOW);
+  });
+});
+
 describe('enlarged knob', () => {
   const view = { width: 1000, height: 800 };
 
-  it('the diameter is ~3-4x a row knob and 2x the 32 px knob', () => {
-    expect(zoomDiameter(18)).toBe(72);
-    expect(zoomDiameter(24)).toBe(72);
-    expect(zoomDiameter(32)).toBe(64);
+  it('the diameter is a little larger: ~2x a row knob and 1.5x the 32 px knob', () => {
+    expect(zoomDiameter(18)).toBe(40);
+    expect(zoomDiameter(24)).toBe(40);
+    expect(zoomDiameter(32)).toBe(48);
   });
 
   it('is centred on the knob, scaling from the knob size around its centre', () => {
     const z = placeZoom({ left: 100, top: 300, width: 24, height: 24 }, view);
-    expect(z).toMatchObject({ left: 76, top: 276, size: 72, originX: 36, originY: 36 });
-    expect(z.scale).toBeCloseTo(24 / 72);
+    expect(z).toMatchObject({ left: 92, top: 292, size: 40, originX: 20, originY: 20 });
+    expect(z.scale).toBeCloseTo(24 / 40);
+    expect(z.numSide).toBe('below');
+  });
+
+  it('puts the number above when the bottom edge leaves no room for it', () => {
+    expect(placeZoom({ left: 100, top: 760, width: 18, height: 18 }, view).numSide).toBe('above');
+    expect(placeZoom({ left: 100, top: 700, width: 18, height: 18 }, view).numSide).toBe('below');
+  });
+
+  it('beside: the number on the right, on the left when the right edge leaves no room', () => {
+    const at = (left: number) =>
+      placeZoom({ left, top: 300, width: 18, height: 18 }, view, 'beside').numSide;
+    expect(at(940)).toBe('left');
+    expect(at(900)).toBe('right');
   });
 
   it('is shifted (not flipped) inside the viewport, the origin following the knob', () => {
@@ -127,8 +199,8 @@ describe('enlarged knob', () => {
     expect(z.top).toBe(4);
     expect(z.originX).toBe(9 - 4);
     const r = placeZoom({ left: 990, top: 790, width: 32, height: 32 }, view);
-    expect(r.left).toBe(1000 - 4 - 64);
-    expect(r.top).toBe(800 - 4 - 64);
+    expect(r.left).toBe(1000 - 4 - 48);
+    expect(r.top).toBe(800 - 4 - 48);
     expect(r.left + r.originX).toBe(1006);
   });
 
@@ -137,5 +209,19 @@ describe('enlarged knob', () => {
     expect(pressOpens(2.9, 100)).toBe(false);
     expect(pressOpens(3, 0)).toBe(true);
     expect(pressOpens(0, KNOB_PRESS_HOLD_MS)).toBe(true);
+  });
+});
+
+describe('the large arc (E)', () => {
+  it('a step up in size, placed centred on the knob', () => {
+    expect(ringDiameter(18)).toBe(72);
+    expect(ringDiameter(32)).toBe(96);
+    const z = placeZoom(
+      { left: 100, top: 300, width: 18, height: 18 },
+      { width: 1000, height: 800 },
+      'below',
+      72,
+    );
+    expect(z).toMatchObject({ left: 73, top: 273, size: 72 });
   });
 });

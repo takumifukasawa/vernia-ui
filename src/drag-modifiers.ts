@@ -3,9 +3,11 @@
  * shared by every input; the keys speed up what the visible controls already do and are never the
  * only way to do it.
  *
- * - While dragging a value: Shift = x10, Alt / Option = x0.1, Q = snap to the snap step. Control
- *   (pressed after the drag started) freezes the vertical speed where it is, Shift / Alt multiply
- *   on top, and its release re-bases the vertical origin (drag-speed.ts `speedAt`). The keys
+ * - While dragging a value: Control = the largest step (x100), Alt / Option = the smallest
+ *   (x0.01; drag-speed.ts), Q = snap to the snap step. Shift
+ *   (pressed after the drag started) freezes the vertical speed where it is, Control / Alt
+ *   multiply on top, and its release re-bases the vertical origin (drag-speed.ts `speedAt`). Where
+ *   Shift picks something else (the colour channel, `scaleKeys: false`) Control freezes instead. The keys
  *   multiply with the vertical speed and are read mid-drag (`attachDragKeys` listens on window
  *   during the drag only).
  * - Focused number field: Up / Down = +-1 step, Shift = +- snap step, Alt / Option = +-0.1 step,
@@ -84,12 +86,14 @@ export type HeldKeys = readonly string[];
 
 const without = (held: HeldKeys, id: string) => held.filter((k) => k !== id);
 
-/** Make shift / alt follow the event's modifier flags (a keyup outside the window is lost). */
+/** Make shift / alt / control follow the event's modifier flags (a keyup outside the window is
+ * lost). */
 export function syncModifiers(held: HeldKeys, e: ModifierState): HeldKeys {
   let out = held;
   for (const [id, down] of [
     ['shift', e.shiftKey],
     ['alt', e.altKey],
+    ['control', e.ctrlKey],
   ] as const) {
     if (down === undefined) continue;
     if (down && !out.includes(id)) out = [...out, id];
@@ -113,12 +117,14 @@ export function applyKeyEvent(held: HeldKeys, type: 'keydown' | 'keyup', e: KeyL
 
 // ---------- drag scale ----------
 
-export const SCALE_UP_KEY = 'shift';
+export const SCALE_UP_KEY = 'control';
 export const SCALE_DOWN_KEY = 'alt';
 export const SNAP_KEY = 'q';
 
 export type DragScale = {
-  /** log10 of the key multiplier: +1 Shift (x10), -1 Alt (x0.1), 0 both or neither */
+  /** the scale key held: +1 Control (largest step), -1 Alt (smallest), 0 both or neither. The
+   * value drags take it as the speed range's end (drag-speed.ts `keySpeedExp`); the absolute picks
+   * as x10 / x0.1 (`scaleFactor`). */
   exp: number;
   /** Q held: snap to the snap step */
   snap: boolean;
@@ -134,6 +140,15 @@ export function dragScale(held: HeldKeys, opts: { scaleKeys?: boolean } = {}): D
 }
 
 export const scaleFactor = (s: DragScale): number => 10 ** s.exp;
+
+/** The key that freezes the drag's speed where it is (drag-speed.ts `speedAt`). */
+export const FREEZE_KEY = 'shift';
+
+/** The freeze key is held: Shift, or Control where Shift picks something else (`scaleKeys: false`;
+ * Control does not scale there). */
+export function freezeHeld(held: HeldKeys, opts: { scaleKeys?: boolean } = {}): boolean {
+  return held.includes((opts.scaleKeys ?? true) ? FREEZE_KEY : 'control');
+}
 
 /** Attach keydown / keyup / blur listeners (on window during a drag); returns the detach. */
 export function attachDragKeys(
