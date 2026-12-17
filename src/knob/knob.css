@@ -83,14 +83,21 @@
 .vn-knob-dial[data-locked] line {
   stroke: var(--vn-accent-line);
 }
-/* ruler: the speed ticks around the inside of the body (1 px at any size), grey at x1 */
+/* ruler: the speed ticks around the inside of the body (1 px at any size), coloured like B's
+   dial: grey at x1, lighter at other speeds, brighter with Control / Alt, accent when locked */
 .vn-knob-ruler line {
-  stroke: var(--vn-accent-line);
+  stroke: var(--vn-text-muted);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 .vn-knob-ruler[data-x1] line {
-  stroke: #4a4f56;
+  stroke: #6b7079;
+}
+.vn-knob-ruler[data-key] line {
+  stroke: var(--vn-text);
+}
+.vn-knob-ruler[data-locked] line {
+  stroke: var(--vn-accent-line);
 }
 /* ruler with Q: a cut across the arc at each 0.1 */
 .vn-knob-snap line {

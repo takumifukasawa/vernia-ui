@@ -8,10 +8,10 @@
  *   down; the line and the knob's arc follow; release hides it.
  * - `plain`: vertical drag on the knob itself; while dragging, radial ticks inside the circle
  *   (a clock's dial, fixed; 12 at x1) show the speed: more = faster, fewer = finer; Control / Alt brighten them, Shift's lock turns them accent.
- * - `ruler`: `plain` with the number field's scale inside the knob while dragging: ticks around
+ * - `ruler`: `plain`'s drag with the number field's scale in place of B's fixed dial: ticks around
  *   the inside of the body that turn with the pointer, their spacing following the speed (denser
- *   = faster; grey at x1, the accent line colour otherwise), and with Q a tick across the arc at
- *   each 0.1.
+ *   = faster); coloured like the dial (grey at x1, lighter at other speeds, brighter with
+ *   Control / Alt, accent when Shift locks the speed). With Q, a cut across the arc at each 0.1.
  * - `absolute`: the fader opens with its value line at the knob's centre; the value is where
  *   the pointer is on the fader. A click on the knob keeps it open; a click or drag on it sets the
  *   value at the pointer; an outside press or Escape closes it.
@@ -516,7 +516,12 @@ export function Knob(p: KnobProps) {
           <path className="vn-knob-track" d={arcPath(42, -135, 135)} />
           <path className="vn-knob-value" d={arcPath(42, -135, angle)} />
           {p.mode === 'ruler' && drag && (
-            <g className="vn-knob-ruler" data-x1={drag.exp === 0 || undefined}>
+            <g
+              className="vn-knob-ruler"
+              data-x1={drag.exp === 0 || undefined}
+              data-key={drag.keyExp !== 0 || undefined}
+              data-locked={drag.frozen || undefined}
+            >
               {ringTicks(drag.travel, tickGap(drag.exp), drag.diameter).map((a) => {
                 const s = polar(a, KNOB_RING_R - 5);
                 const t = polar(a, KNOB_RING_R + 4);
