@@ -1,6 +1,7 @@
 /**
  * The Knob kind of the Inputs lab (0..1 on a round knob). A card shows a
  * row-size knob and a 32 px one on the shared value; the Inspector rows show the row size.
+ * F (`ring`) is the first candidate, so it comes first; the letters stay as they were named.
  */
 import { Knob, type KnobMode } from 'vernia-ui';
 import type { InputVariantProps } from './input-kinds';
@@ -35,6 +36,12 @@ export const KNOB_KIND = defineKind<number>({
   readout: (v) => v.toFixed(3),
   variants: [
     {
+      id: 'F',
+      name: 'Large arc (first candidate, experimental)',
+      note: 'Press: the arc grows out around the knob, in place. Drag up / down for the value, right / left for a larger / smaller step (the ticks between show it); release shrinks it back.',
+      Component: knobVariant('ring'),
+    },
+    {
       id: 'A',
       name: 'Knob + fader',
       note: 'Press: a fader shows beside the knob, its line at the pointer. Drag up / down; release hides it.',
@@ -63,12 +70,6 @@ export const KNOB_KIND = defineKind<number>({
       name: 'Plain drag + scale (experimental)',
       note: "B with the number field's scale inside the knob: ticks around the inside turn with the drag, closer together the faster it goes (right faster, left finer). Hold Q: a cut across the arc at each 0.1.",
       Component: knobVariant('ruler'),
-    },
-    {
-      id: 'F',
-      name: 'Large arc (experimental)',
-      note: 'Press: the arc grows out around the knob, in place. Drag up / down for the value, right / left for a larger / smaller step (the ticks between show it); release shrinks it back.',
-      Component: knobVariant('ring'),
     },
   ],
 });

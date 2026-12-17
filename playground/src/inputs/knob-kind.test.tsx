@@ -27,11 +27,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('the Inputs lab shows the Knob variants A / B / C / D / E / F, the rows and the states', () => {
+it('the Inputs lab shows the Knob variants (F, the first candidate, first; then A to E), the rows and the states', () => {
   act(() => root.render(<InputsLabPage kinds={[KNOB_KIND]} />));
   const kind = host.querySelector('section[data-kind="knob"]')!;
   const cards = [...kind.querySelectorAll('.lab-variant[data-variant]')];
-  expect(cards.map((c) => c.getAttribute('data-variant'))).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+  expect(cards.map((c) => c.getAttribute('data-variant'))).toEqual(['F', 'A', 'B', 'C', 'D', 'E']);
   for (const c of cards) {
     // a row-size knob and a big one, on the shared value
     const knobs = [...c.querySelectorAll('[role="slider"].vn-knob-knob')];
