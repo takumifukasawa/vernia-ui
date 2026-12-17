@@ -60,6 +60,12 @@ export const KNOB_KIND = defineKind<number>({
     },
     {
       id: 'E',
+      name: 'Plain drag + scale (experimental)',
+      note: "B with the number field's scale inside the knob: ticks around the inside turn with the drag, closer together the faster it goes (right faster, left finer). Hold Q: a cut across the arc at each 0.1.",
+      Component: knobVariant('ruler'),
+    },
+    {
+      id: 'F',
       name: 'Large arc (experimental)',
       note: 'Press: the arc grows out around the knob, in place. Drag up / down for the value, right / left for a larger / smaller step (the ticks between show it); release shrinks it back.',
       Component: knobVariant('ring'),

@@ -61,7 +61,7 @@ styles.
 | `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                        |
 | `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                 |
 
-`Knob`'s modes `absolute` and `zoom` are experimental too. The `zoom` overlay is rendered into
+`Knob`'s modes `absolute`, `zoom` and `ruler` are experimental too. The `zoom` overlay is rendered into
 `document.body`, so it takes the theme on `<html>` (or `<body>`) but not a theme applied to an
 element further down the page.
 

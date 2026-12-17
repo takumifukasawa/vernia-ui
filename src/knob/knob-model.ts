@@ -60,6 +60,28 @@ export const dragValue = (v: number, dy: number, exp: number): number =>
 export const snapKnob = (v: number, snap: boolean): number =>
   snap ? tidy(Math.round(v / KNOB_SNAP) * KNOB_SNAP) : v;
 
+/** the radius (in the knob's 100-unit view box) of the speed ticks inside the body (`ruler`) */
+export const KNOB_RING_R = 27;
+
+/**
+ * The speed ticks of `ruler` (the knob's version of the number field's drag ticks): angles (deg,
+ * clockwise from 12 o'clock) of evenly spaced ticks on the ring, about `gapPx` apart on screen
+ * (`tickGap`: denser = faster), turned by the drag travel so they move with the pointer (up =
+ * clockwise). At least 3 ticks; the count is whole, so the spacing closes around the ring.
+ */
+export function ringTicks(travelPx: number, gapPx: number, diameterPx: number): number[] {
+  const rPx = (KNOB_RING_R / 100) * diameterPx;
+  const n = Math.max(3, Math.round((2 * Math.PI * rPx) / gapPx));
+  const step = 360 / n;
+  const turn = ((travelPx / rPx) * 180) / Math.PI;
+  const start = ((turn % step) + step) % step;
+  return Array.from({ length: n }, (_, i) => tidy(start + i * step));
+}
+
+/** the snap ticks across the arc (Q): one per KNOB_SNAP, 0 to 1 */
+export const snapTickAngles = (): number[] =>
+  Array.from({ length: Math.round(1 / KNOB_SNAP) + 1 }, (_, i) => valueToAngle(i * KNOB_SNAP));
+
 /** The value at a viewport y on the fader track (top = 1, bottom = 0), clamped. */
 export const valueAtTrackY = (y: number, trackTop: number, trackH: number): number =>
   clamp01(tidy(1 - (y - trackTop) / Math.max(1, trackH)));
@@ -128,7 +150,7 @@ export function placeFader(
 
 // ---------- D: the knob enlarged in place ----------
 
-/** D's enlarged knob and E's large arc scale up / down over this long (ms); 0 under
+/** D's enlarged knob and F's large arc scale up / down over this long (ms); 0 under
  * prefers-reduced-motion. */
 export const KNOB_ZOOM_MS = 60;
 /** The overlay (A's fader, D's enlarged knob) opens after a move of this many px ... */
@@ -161,9 +183,9 @@ export const GAP_GAUGE_SLOW = 210;
 export const gapGaugeAngle = (exp: number): number =>
   GAP_GAUGE_FAST + (GAP_GAUGE_SLOW - GAP_GAUGE_FAST) * gaugePos(exp);
 
-// ---------- E: the knob's arc drawn large around it while dragging ----------
+// ---------- F: the knob's arc drawn large around it while dragging ----------
 
-/** E's large arc's diameter (px) for a knob of diameter `d`: a step up, 4x a row knob (72), 3x
+/** F's large arc's diameter (px) for a knob of diameter `d`: a step up, 4x a row knob (72), 3x
  * the 32 px one (96). It is placed like D's enlarged knob (placeZoom with this size). */
 export const ringDiameter = (d: number): number => (d >= 30 ? 96 : 72);
 
@@ -175,7 +197,7 @@ export const DIAL_MIN = 5;
 export const DIAL_MAX = 18;
 
 /** Whether angle `t` (degrees clockwise from 12 o'clock) lies in the arc's bottom gap (the 90°
- * around 6 o'clock outside the 270° arc), where E's dial would cross the number under the knob. */
+ * around 6 o'clock outside the 270° arc), where F's dial would cross the number under the knob. */
 export const inArcGap = (t: number): boolean => Math.abs((((t % 360) + 360) % 360) - 180) < 45;
 
 /** The dial's tick angles (degrees clockwise from 12 o'clock) for log10 speed `exp`: evenly

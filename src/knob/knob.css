@@ -34,7 +34,7 @@
   outline: var(--vn-ring-width) solid var(--vn-focus);
   outline-offset: 1px;
 }
-/* no focus ring while dragging or while E's large arc is out: the ring would read as one more
+/* no focus ring while dragging or while F's large arc is out: the ring would read as one more
    circle around the knob */
 .vn .vn-knob:is([data-dragging], [data-ring]) .vn-knob-knob:focus-visible {
   outline: none;
@@ -82,6 +82,21 @@
 }
 .vn-knob-dial[data-locked] line {
   stroke: var(--vn-accent-line);
+}
+/* ruler: the speed ticks around the inside of the body (1 px at any size), grey at x1 */
+.vn-knob-ruler line {
+  stroke: var(--vn-accent-line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.vn-knob-ruler[data-x1] line {
+  stroke: #4a4f56;
+}
+/* ruler with Q: a cut across the arc at each 0.1 */
+.vn-knob-snap line {
+  stroke: var(--vn-input);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 /* the number: reserved, shown on hover / focus / drag (hidden while the fader shows it) */
@@ -336,12 +351,12 @@
   user-select: none;
   animation: vn-knob-zoom-in var(--vn-knob-zoom-ms) ease-out both;
 }
-/* E: while the large arc is out (opening, open or closing), the knob's own arc hides: the arc
+/* F: while the large arc is out (opening, open or closing), the knob's own arc hides: the arc
    reads as growing out of the knob and back */
 .vn-knob[data-ring] .vn-knob-knob :is(.vn-knob-track, .vn-knob-value) {
   visibility: hidden;
 }
-/* E: only the outer arc, large, around the knob in place; drawn only (the knob keeps the press) */
+/* F: only the outer arc, large, around the knob in place; drawn only (the knob keeps the press) */
 .vn-knob-zoom[data-ring] {
   pointer-events: none;
 }
