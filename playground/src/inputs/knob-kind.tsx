@@ -17,7 +17,8 @@ const knobVariant = (mode: KnobMode) =>
       disabled: p.disabled,
       invalid: p.invalid,
     };
-    if (p.inRow) return <Knob {...common} />;
+    // a control-height row has no room under the knob: the number goes beside it
+    if (p.inRow) return <Knob {...common} readout="beside" />;
     return (
       <div className="lab-knob-pair">
         <Knob {...common} />
@@ -42,7 +43,7 @@ export const KNOB_KIND = defineKind<number>({
     {
       id: 'B',
       name: 'Plain drag',
-      note: 'Drag up / down on the knob; a thin bar shows in the knob while dragging. Move right to go faster, left to go finer.',
+      note: 'Drag up / down on the knob; while dragging, clock-like ticks inside it show the speed (more = a larger step; drag right / left, or Ctrl largest / Alt smallest; Shift locks: the ticks turn accent).',
       Component: knobVariant('plain'),
     },
     {
@@ -54,7 +55,7 @@ export const KNOB_KIND = defineKind<number>({
     {
       id: 'D',
       name: 'Enlarged in place (experimental)',
-      note: 'Press and drag: the knob scales up where it is (number in the centre; no fader, no gauge). Drag up / down (right faster, left finer); release shrinks it back.',
+      note: 'Hover: the knob scales up a little where it is, the number under it (no fader, no gauge). Drag up / down on it at that size; moving off shrinks it back.',
       Component: knobVariant('zoom'),
     },
     {
@@ -62,6 +63,12 @@ export const KNOB_KIND = defineKind<number>({
       name: 'Plain drag + scale (experimental)',
       note: "B with the number field's scale inside the knob: ticks around the inside turn with the drag, closer together the faster it goes (right faster, left finer). Hold Q: a cut across the arc at each 0.1.",
       Component: knobVariant('ruler'),
+    },
+    {
+      id: 'F',
+      name: 'Large arc (experimental)',
+      note: 'Press: the arc grows out around the knob, in place. Drag up / down for the value, right / left for a larger / smaller step (the ticks between show it); release shrinks it back.',
+      Component: knobVariant('ring'),
     },
   ],
 });

@@ -34,3 +34,4 @@ export { FramesField, Timecode, type TimeInputProps } from './time/Time';
 
 export * from './knob/knob-model';
 export { Knob, type KnobMode, type KnobProps } from './knob/Knob';
+export type { KnobReadout } from './knob/knob-model';

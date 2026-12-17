@@ -1,13 +1,13 @@
 /**
  * Knob: a 0..1 value on a round knob (styles: knob.css, `.vn-knob-*`; model: knob-model.ts).
  * A round knob with a 270° arc (7:30 to 4:30), the value arc in the accent
- * and a pointer line. Five ways to turn it (`mode`; `absolute`, `zoom` and `ruler` are
+ * and a pointer line. Six ways to turn it (`mode`; `absolute`, `zoom`, `ruler` and `ring` are
  * experimental):
  * - `fader`: pressing shows a tall narrow fader beside the knob (a fixed overlay; no layout
  *   shift), placed so its value line is at the press: relative, the value does not jump. Drag up /
  *   down; the line and the knob's arc follow; release hides it.
- * - `plain`: vertical drag on the knob itself; a thin value bar shows in the
- *   knob only while dragging.
+ * - `plain`: vertical drag on the knob itself; while dragging, radial ticks inside the circle
+ *   (a clock's dial, fixed; 12 at x1) show the speed: more = faster, fewer = finer; Control / Alt brighten them, Shift's lock turns them accent.
  * - `ruler`: `plain` with the number field's scale inside the knob while dragging: ticks around
  *   the inside of the body that turn with the pointer, their spacing following the speed (denser
  *   = faster; grey at x1, the accent line colour otherwise), and with Q a tick across the arc at
@@ -15,17 +15,24 @@
  * - `absolute`: the fader opens with its value line at the knob's centre; the value is where
  *   the pointer is on the fader. A click on the knob keeps it open; a click or drag on it sets the
  *   value at the pointer; an outside press or Escape closes it.
- * - `zoom`: pressing scales the knob itself up in place (a fixed overlay centred on it, ~100 ms,
- *   no fader, no gauge); only the arc, the value arc, the pointer and the number in its centre.
- *   Drag up / down as in `plain`; release scales it back down. `fader` and `zoom` open only after 3 px of travel
- *   or 150 ms held, so a double-click (reset) does not flash them.
- * Shared: Shift x10, Alt / Option x0.1, Q snap to 0.1 (read mid-drag), Ctrl holds the current
- * factor. Sideways from the press sets the speed: with a fader (`fader`, `absolute`) moving away
- * to either side past 30 px makes the drag finer (a gauge on the fader shows the speed); without
- * one (`plain`, `zoom`, `ruler`) right is faster and left finer (x10 / x0.1 about 46 px out). Double-click resets to the default with a short animation; wheel ±0.01 (Shift ±0.1)
+ * - `zoom`: hovering scales the knob itself up a little in place (a fixed overlay centred on it,
+ *   ~60 ms, no fader, no gauge); the arc, the value arc and the pointer, with the number under it
+ *   (`readout="below"`) or beside it (`beside`); while dragging, a speed gauge in the arc's bottom
+ *   gap (right faster, left finer; Shift's lock rings the marker). Drag up / down on it as in `plain`, at the same size; leaving it scales it back down.
+ *   Touch has no hover: a press opens it and release closes it. `fader` and a touch `zoom` open
+ *   only after 3 px of travel or 150 ms held, so a double-click (reset) does not flash them.
+ * - `ring` (F): pressing draws the knob's outer arc large around it at once, in place, with the
+ *   pointer reaching out to it and B's speed dial between them, without the ticks in the arc's bottom gap over the number
+ *   (the knob's own arc hides, so it
+ *   reads as that arc growing; the knob's body and number stay; a step up in size). Drag up / down
+ *   and sideways as in `plain`; release shrinks it back.
+ * Shared: Control the largest step (x100), Alt / Option the smallest (x0.01), Q snap to 0.1 (read mid-drag), Shift holds the current
+ * factor; moving right of the press makes the step larger, left smaller (a gauge on the fader,
+ * D's gap gauge and B's dial show the speed). Double-click resets to the default with a short animation; wheel ±0.01 (Shift ±0.1)
  * while hovered; ↑ ↓ when focused (Shift 0.1, Alt 0.001); Enter types a number or an expression
- * in x. No words on screen: the value shows as a number inside the fader and beside the knob on
- * hover / focus / drag.
+ * in x. No words on screen: the value shows as a number inside the fader, and under the knob at
+ * all times (`readout="below"`, the default) or beside it on hover / focus / drag (`beside`, fits a
+ * control-height row).
  */
 import { createPortal } from 'react-dom';
 import {
@@ -47,6 +54,7 @@ import {
   type SpeedState,
   detectPlatform,
   dragScale,
+  freezeHeld,
   focusStepSize,
   keyNames,
   type HeldKeys,
@@ -71,7 +79,6 @@ import {
   polar,
   pressOpens,
   snapKnob,
-  sidewaysSpeedOffset,
   ringTicks,
   snapTickAngles,
   KNOB_RING_R,
@@ -79,13 +86,21 @@ import {
   valueToAngle,
   type FaderBox,
   type FaderPlacement,
+  GAP_GAUGE_FAST,
+  GAP_GAUGE_SLOW,
+  gapGaugeAngle,
+  dialTicks,
+  inArcGap,
+  sidewaysY,
+  ringDiameter,
+  type KnobReadout,
   type ZoomPlacement,
 } from './knob-model';
 import { evalExpression } from '../number/number-model';
 
 const KEYS = keyNames(detectPlatform());
 
-export type KnobMode = 'fader' | 'plain' | 'absolute' | 'zoom' | 'ruler';
+export type KnobMode = 'fader' | 'plain' | 'absolute' | 'zoom' | 'ruler' | 'ring';
 
 export type KnobProps = FieldStateProps & {
   label: string;
@@ -96,6 +111,9 @@ export type KnobProps = FieldStateProps & {
   defaultValue?: number;
   /** diameter: `row` = the control height (fits an 18 px row), `big` = 32 px */
   size?: 'row' | 'big';
+  /** the number: `below` = always under the knob (default), `beside` = beside it on hover /
+   * focus / drag (fits a control-height row) */
+  readout?: KnobReadout;
 };
 
 /** The fader overlay's box (px); its track is the drag's full range, so x1 keeps the line under
@@ -106,9 +124,6 @@ export const FADER_BOX: FaderBox = {
   trackTop: 18,
   trackH: KNOB_PX_PER_RANGE,
 };
-
-/** the modes with a fader beside the knob: reaching for it must not change the speed */
-const hasFader = (mode: KnobMode) => mode === 'fader' || mode === 'absolute';
 
 type Live = {
   id: number;
@@ -144,12 +159,15 @@ type Drag = {
 
 export function Knob(p: KnobProps) {
   const def = p.defaultValue ?? 0.5;
+  const readout = p.readout ?? 'below';
   const knobRef = useRef<HTMLSpanElement>(null);
   const live = useRef<Live | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [fader, setFader] = useState<FaderPlacement | null>(null);
   /** D: the enlarged knob (`closing` while it scales back down) */
   const [zoom, setZoom] = useState<(ZoomPlacement & { closing: boolean }) | null>(null);
+  /** F: the large knob (`closing` while it scales back down) */
+  const [ring, setRing] = useState<(ZoomPlacement & { closing: boolean }) | null>(null);
   /** A / D: the overlay that opens once the press becomes a drag (3 px, or held 150 ms) */
   const pending = useRef<{ fader?: FaderPlacement; zoom?: ZoomPlacement } | null>(null);
   const pressTimer = useRef<number | null>(null);
@@ -189,8 +207,7 @@ export function Knob(p: KnobProps) {
   /** the feedback and the emitted value for the held keys (l.v stays unsnapped) */
   const apply = (l: Live, held: HeldKeys, x: number) => {
     const k = dragScale(held);
-    const sideways = sidewaysSpeedOffset(x - l.x0, !hasFader(p.mode));
-    const sp = speedAt(l.speed, sideways, k.exp, held.includes('control'));
+    const sp = speedAt(l.speed, sidewaysY(x - l.x0), k.exp, freezeHeld(held));
     l.speed = sp.st;
     p.onChange(snapKnob(l.v, k.snap));
     setDrag({
@@ -220,6 +237,10 @@ export function Knob(p: KnobProps) {
       setZoom({ ...zoom, closing: true });
       zoomTimer.current = window.setTimeout(() => setZoom(null), KNOB_ZOOM_MS);
     } else setZoom(null);
+    if (animated && ring && !reduced) {
+      setRing({ ...ring, closing: true });
+      zoomTimer.current = window.setTimeout(() => setRing(null), KNOB_ZOOM_MS);
+    } else setRing(null);
   };
 
   const begin = (
@@ -239,22 +260,43 @@ export function Knob(p: KnobProps) {
     keys.begin(e);
   };
 
-  const onKnobDown = (e: PointerEvent<HTMLSpanElement>) => {
+  const view = () => ({ width: window.innerWidth, height: window.innerHeight });
+  /** D: open the enlarged knob now (hover), or keep it open if it already is */
+  const openZoom = () => {
+    const el = knobRef.current;
+    if (!el) return;
+    if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
+    zoomTimer.current = null;
+    if (zoom && !zoom.closing) return;
+    setZoom({ ...placeZoom(el.getBoundingClientRect(), view(), readout), closing: false });
+  };
+  const hoverZoom = (e: PointerEvent<HTMLElement>) =>
+    p.mode === 'zoom' && e.pointerType !== 'touch' && !p.disabled && typing === null;
+  const onKnobEnter = (e: PointerEvent<HTMLSpanElement>) => {
+    if (hoverZoom(e) && !live.current) openZoom();
+  };
+
+  const onKnobDown = (e: PointerEvent<HTMLElement>) => {
     if (p.disabled || e.button !== 0 || typing !== null) return;
-    e.currentTarget.focus();
-    const r = e.currentTarget.getBoundingClientRect();
-    const view = { width: window.innerWidth, height: window.innerHeight };
+    knobRef.current?.focus();
+    const r = (knobRef.current ?? e.currentTarget).getBoundingClientRect();
+    const v = view();
     let place: FaderPlacement | null = null;
-    if (p.mode === 'fader') place = placeFader(r, p.value, e.clientY, FADER_BOX, view);
+    if (p.mode === 'fader') place = placeFader(r, p.value, e.clientY, FADER_BOX, v);
     else if (p.mode === 'absolute')
-      place = placeFader(r, p.value, r.top + r.height / 2, FADER_BOX, view);
+      place = placeFader(r, p.value, r.top + r.height / 2, FADER_BOX, v);
     clearTimers();
     pending.current = null;
     if (p.mode === 'absolute') setFader(place);
-    else {
+    else if (hoverZoom(e)) openZoom();
+    else if (p.mode === 'ring') {
+      // F: at once, with the dial at x1 (a double-click's first press shows it briefly)
+      setRing({ ...placeZoom(r, v, readout, ringDiameter(r.width)), closing: false });
+      setDrag({ exp: 0, keyExp: 0, snap: false, frozen: false, travel: 0, diameter: r.width });
+    } else {
       // A / D: open after 3 px of travel or a 150 ms hold (a double-click never flashes it)
       if (p.mode === 'fader' && place) pending.current = { fader: place };
-      if (p.mode === 'zoom') pending.current = { zoom: placeZoom(r, view) };
+      if (p.mode === 'zoom') pending.current = { zoom: placeZoom(r, v, readout) };
       pressAt.current = performance.now();
       pressTimer.current = window.setTimeout(() => {
         pressTimer.current = null;
@@ -316,8 +358,7 @@ export function Knob(p: KnobProps) {
     }
     const held = keys.current();
     const k = dragScale(held);
-    const sideways = sidewaysSpeedOffset(e.clientX - l.x0, !hasFader(p.mode));
-    const sp = speedAt(l.speed, sideways, k.exp, held.includes('control'));
+    const sp = speedAt(l.speed, sidewaysY(e.clientX - l.x0), k.exp, freezeHeld(held));
     l.speed = sp.st;
     const dy = e.clientY - l.y;
     if (l.absolute) {
@@ -345,7 +386,16 @@ export function Knob(p: KnobProps) {
     if (!l) return;
     // C: a click on the knob keeps the fader open for a click / drag on it
     if (p.mode === 'absolute' && !l.moved && !l.onFader) setSticky(true);
+
+    // D (hover): the enlarged knob stays while the pointer is still on it
+    else if (hoverZoom(e) && within(zoomRef.current, e)) return;
     else close(true);
+  };
+
+  // D: the enlarged knob is the hit area while it is open; leaving it scales it back down
+  const zoomRef = useRef<HTMLSpanElement>(null);
+  const onZoomLeave = () => {
+    if (!live.current) close(true);
   };
 
   const onCancel = (e: PointerEvent<HTMLElement>) => {
@@ -366,25 +416,30 @@ export function Knob(p: KnobProps) {
     return () => window.removeEventListener('pointerdown', down, true);
   }, [sticky]);
 
-  // wheel while hovered (non-passive, so the page does not scroll)
+  // wheel while hovered, on the knob or on D's enlarged knob (non-passive, so the page does not
+  // scroll)
   const disabled = p.disabled === true;
+  const zoomOpen = zoom !== null;
   useEffect(() => {
-    const el = knobRef.current;
-    if (!el || disabled) return;
+    if (disabled) return;
+    const els = [knobRef.current, zoomRef.current].filter((el) => el !== null);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       stopAnim();
       const v = knobWheel(valueRef.current, e.deltaY, e.deltaX, e.shiftKey);
       if (v !== valueRef.current) onChangeRef.current(v);
     };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  }, [disabled]);
+    for (const el of els) el.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      for (const el of els) el.removeEventListener('wheel', wheel);
+    };
+  }, [disabled, zoomOpen]);
 
   const reset = () => {
     if (p.disabled) return;
     stopAnim();
-    close();
+    // D: a double-click on the enlarged knob keeps it (the pointer is still on it)
+    if (p.mode !== 'zoom') close();
     const from = p.value;
     const t0 = performance.now();
     const step = (now: number) => {
@@ -421,16 +476,18 @@ export function Knob(p: KnobProps) {
   const dragging = drag !== null;
   const tip = p.disabled
     ? `${p.label} (read-only)`
-    : `${p.label}: drag up / down, double-click resets, Enter types (dragging: Shift x10, ${KEYS.alt} x0.1, Q snap)`;
+    : `${p.label}: drag up / down, double-click resets, Enter types (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap)`;
   const pointer = { a: polar(angle, 10), b: polar(angle, 30) };
 
   return (
     <span
       className="vn-knob"
       data-size={p.size ?? 'row'}
+      data-readout={readout}
       data-mode={p.mode}
       data-dragging={dragging || undefined}
       data-open={fader !== null || zoom !== null || undefined}
+      data-ring={ring !== null || undefined}
     >
       <span
         ref={knobRef}
@@ -445,6 +502,7 @@ export function Knob(p: KnobProps) {
         aria-valuetext={formatKnob(p.value)}
         aria-orientation="vertical"
         title={tip}
+        onPointerEnter={onKnobEnter}
         onPointerDown={onKnobDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -475,27 +533,14 @@ export function Knob(p: KnobProps) {
               })}
             </g>
           )}
-          {(p.mode === 'plain' || p.mode === 'ruler') && dragging ? (
-            <>
-              <rect className="vn-knob-bar-bg" x="-4" y="-22" width="8" height="44" rx="2" />
-              <rect
-                className="vn-knob-bar"
-                x="-4"
-                y={22 - 44 * clamp01(p.value)}
-                width="8"
-                height={44 * clamp01(p.value)}
-                rx="2"
-              />
-            </>
-          ) : (
-            <line
-              className="vn-knob-pointer"
-              x1={pointer.a.x}
-              y1={pointer.a.y}
-              x2={pointer.b.x}
-              y2={pointer.b.y}
-            />
-          )}
+          {p.mode === 'plain' && drag && <SpeedDial drag={drag} />}
+          <line
+            className="vn-knob-pointer"
+            x1={pointer.a.x}
+            y1={pointer.a.y}
+            x2={pointer.b.x}
+            y2={pointer.b.y}
+          />
         </svg>
       </span>
       {typing !== null ? (
@@ -537,7 +582,27 @@ export function Knob(p: KnobProps) {
           for the portal can be added when that is needed) */}
       {zoom &&
         createPortal(
-          <KnobZoom place={zoom} value={p.value} closing={zoom.closing} />,
+          <KnobZoom
+            boxRef={zoomRef}
+            place={zoom}
+            value={p.value}
+            closing={zoom.closing}
+            drag={drag}
+            handlers={{
+              onPointerDown: onKnobDown,
+              onPointerMove: onMove,
+              onPointerUp: onUp,
+              onPointerCancel: onCancel,
+              onLostPointerCapture: onCancel,
+              onPointerLeave: onZoomLeave,
+              onDoubleClick: reset,
+            }}
+          />,
+          document.body,
+        )}
+      {ring &&
+        createPortal(
+          <KnobZoom place={ring} value={p.value} closing={ring.closing} drag={drag} ring />,
           document.body,
         )}
       {fader && (
@@ -565,13 +630,42 @@ export function Knob(p: KnobProps) {
   );
 }
 
+/** Whether the pointer is inside `el`'s box. */
+const within = (el: HTMLElement | null, e: { clientX: number; clientY: number }) => {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+};
+
+type ZoomHandlers = FaderHandlers & {
+  onPointerLeave: () => void;
+  onDoubleClick: () => void;
+};
+
 /** D's enlarged knob: a fixed overlay on the knob (portaled, so no ancestor clips or shifts it),
- * scaling from the knob's size around its centre; the arc, the value arc, the pointer and the
- * number in its centre, nothing else. */
-function KnobZoom(p: { place: ZoomPlacement; value: number; closing: boolean }) {
+ * scaling from the knob's size around its centre; the arc, the value arc and the pointer, and the
+ * number beside it (outside the circle, so it does not cover the pointer). While open it takes the knob's pointer input (it covers
+ * the knob), so the drag happens on it at the size it opened at. */
+function KnobZoom({
+  boxRef,
+  ...p
+}: {
+  boxRef?: Ref<HTMLSpanElement>;
+  place: ZoomPlacement;
+  value: number;
+  closing: boolean;
+  drag: Drag | null;
+  /** F: only the outer arc and a pointer reaching out to it, large, around the knob that stays
+   * in place (no body or number; the knob's own number stays); no input of its own (the knob keeps the capture) */
+  ring?: boolean;
+  handlers?: ZoomHandlers;
+}) {
+  const d = p.drag;
   const angle = valueToAngle(p.value);
-  const a = polar(angle, 20);
+  const a = polar(angle, 10);
   const b = polar(angle, 33);
+  // F: the pointer reaches out to just inside the large arc (it grows with the arc as it opens)
+  const ringEnd = polar(angle, 36);
   const style = {
     left: p.place.left,
     top: p.place.top,
@@ -583,26 +677,90 @@ function KnobZoom(p: { place: ZoomPlacement; value: number; closing: boolean }) 
   } as CSSProperties;
   return (
     <span
+      ref={boxRef}
       className="vn-knob-zoom vn"
       data-closing={p.closing || undefined}
+      data-num-side={p.place.numSide}
+      data-ring={p.ring || undefined}
       style={style}
       aria-hidden="true"
+      {...(p.closing || !p.handlers ? {} : p.handlers)}
     >
       <svg viewBox="-50 -50 100 100">
-        <circle className="vn-knob-body" r="33" />
+        {!p.ring && <circle className="vn-knob-body" r="33" />}
         <path className="vn-knob-track" d={arcPath(42, -135, 135)} />
         <path className="vn-knob-value" d={arcPath(42, -135, angle)} />
-        <line className="vn-knob-pointer" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-        <text className="vn-knob-zoom-num" y="1" textAnchor="middle" dominantBaseline="central">
-          {formatKnob(p.value)}
-        </text>
+        {p.ring ? (
+          <line className="vn-knob-pointer" x1={a.x} y1={a.y} x2={ringEnd.x} y2={ringEnd.y} />
+        ) : (
+          <line className="vn-knob-pointer" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+        )}
+        {d && !p.ring && <GapGauge drag={d} />}
+        {/* F: B's dial, drawn large between the knob and the arc (it grows with them) */}
+        {d && p.ring && <SpeedDial drag={d} r1={24} r2={33} skipGap />}
       </svg>
+      {!p.ring && <span className="vn-knob-zoom-num">{formatKnob(p.value)}</span>}
     </span>
   );
 }
 
+/** B's speed dial: radial ticks inside the circle like a clock's, fixed from 12 o'clock;
+ * more = faster. Grey at x1; Control / Alt brighten them; Shift's
+ * lock turns them accent. */
+function SpeedDial({
+  drag: d,
+  r1 = 20,
+  r2 = 29,
+  skipGap = false,
+}: {
+  drag: Drag;
+  r1?: number;
+  r2?: number;
+  /** F: leave out the ticks in the arc's bottom gap (they would cross the number) */
+  skipGap?: boolean;
+}) {
+  return (
+    <g
+      className="vn-knob-dial"
+      data-x1={d.exp === 0 || undefined}
+      data-key={d.keyExp !== 0 || undefined}
+      data-locked={d.frozen || undefined}
+    >
+      {dialTicks(d.exp)
+        .filter((t) => !skipGap || !inArcGap(t))
+        .map((t) => {
+          const a = polar(t, r1);
+          const b = polar(t, r2);
+          return <line key={t} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+        })}
+    </g>
+  );
+}
+
+/** The speed gauge in the arc's bottom gap (the fader's gauge turned into an arc): a track, a
+ * notch at x1, and a marker that is grey at x1 and accent otherwise; Control / Alt or Shift's lock
+ * tint the track, and the lock rings the marker. */
+function GapGauge({ drag: d }: { drag: Drag }) {
+  const m = polar(gapGaugeAngle(d.exp), 42);
+  const n1 = polar(180, 36);
+  const n2 = polar(180, 48);
+  return (
+    <g
+      className="vn-knob-gap"
+      data-x1={d.exp === 0 || undefined}
+      data-key={d.keyExp !== 0 || undefined}
+      data-locked={d.frozen || undefined}
+    >
+      <path className="vn-knob-gap-track" d={arcPath(42, GAP_GAUGE_FAST, GAP_GAUGE_SLOW)} />
+      <line className="vn-knob-gap-notch" x1={n1.x} y1={n1.y} x2={n2.x} y2={n2.y} />
+      {d.frozen && <circle className="vn-knob-gap-lock" cx={m.x} cy={m.y} r="11" />}
+      <circle className="vn-knob-gap-marker" cx={m.x} cy={m.y} r="7" />
+    </g>
+  );
+}
+
 type FaderHandlers = {
-  onPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
+  onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLSpanElement>) => void;
   onPointerUp: (e: PointerEvent<HTMLSpanElement>) => void;
   onPointerCancel: (e: PointerEvent<HTMLSpanElement>) => void;

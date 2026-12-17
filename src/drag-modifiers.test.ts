@@ -7,6 +7,7 @@ import {
   commandDown,
   detectPlatform,
   dragScale,
+  freezeHeld,
   heldAngleMode,
   heldAtPress,
   heldColorChannel,
@@ -24,6 +25,8 @@ const down = (held: HeldKeys, e: KeyLike) => applyKeyEvent(held, 'keydown', e);
 const up = (held: HeldKeys, e: KeyLike) => applyKeyEvent(held, 'keyup', e);
 const SHIFT: KeyLike = { key: 'Shift', code: 'ShiftLeft', shiftKey: true };
 const SHIFT_UP: KeyLike = { key: 'Shift', code: 'ShiftLeft', shiftKey: false };
+const CTRL: KeyLike = { key: 'Control', code: 'ControlLeft', ctrlKey: true };
+const CTRL_UP: KeyLike = { key: 'Control', code: 'ControlLeft', ctrlKey: false };
 const ALT: KeyLike = { key: 'Alt', code: 'AltLeft', altKey: true };
 const ALT_UP: KeyLike = { key: 'Alt', code: 'AltLeft', altKey: false };
 const letter = (c: string, mods: Partial<KeyLike> = {}): KeyLike => ({
@@ -68,24 +71,31 @@ describe('keyId', () => {
 });
 
 describe('held keys and drag scale', () => {
-  it('Shift = x10, Alt = x0.1, both cancel, Q = snap', () => {
+  it('Control = x10, Alt = x0.1, both cancel, Q = snap; Shift does not scale', () => {
     expect(dragScale([])).toEqual({ exp: 0, snap: false });
-    expect(scaleFactor(dragScale(['shift']))).toBe(10);
+    expect(scaleFactor(dragScale(['control']))).toBe(10);
     expect(scaleFactor(dragScale(['alt']))).toBeCloseTo(0.1);
-    expect(dragScale(['shift', 'alt']).exp).toBe(0);
+    expect(dragScale(['control', 'alt']).exp).toBe(0);
+    expect(dragScale(['shift']).exp).toBe(0);
     expect(dragScale(['q'])).toEqual({ exp: 0, snap: true });
   });
-  it('scaleKeys: false ignores Shift / Alt (they pick a colour channel instead)', () => {
-    expect(dragScale(['shift', 'q'], { scaleKeys: false })).toEqual({ exp: 0, snap: true });
+  it('scaleKeys: false ignores Control / Alt (Shift / Alt pick a colour channel instead)', () => {
+    expect(dragScale(['control', 'q'], { scaleKeys: false })).toEqual({ exp: 0, snap: true });
   });
-  it('updates mid-drag: press, hold Shift, add Q, release Shift', () => {
-    let h = heldAtPress({ shiftKey: false, altKey: false });
+  it('Shift freezes the speed; Control freezes it where Shift picks a colour channel', () => {
+    expect(freezeHeld(['shift'])).toBe(true);
+    expect(freezeHeld(['control'])).toBe(false);
+    expect(freezeHeld(['shift'], { scaleKeys: false })).toBe(false);
+    expect(freezeHeld(['control'], { scaleKeys: false })).toBe(true);
+  });
+  it('updates mid-drag: press, hold Control, add Q, release Control', () => {
+    let h = heldAtPress({ shiftKey: false, altKey: false, ctrlKey: false });
     expect(h).toEqual([]);
-    h = down(h, SHIFT);
+    h = down(h, CTRL);
     expect(dragScale(h).exp).toBe(1);
-    h = down(h, letter('q', { shiftKey: true }));
+    h = down(h, letter('q', { ctrlKey: true }));
     expect(dragScale(h)).toEqual({ exp: 1, snap: true });
-    h = up(h, SHIFT_UP);
+    h = up(h, CTRL_UP);
     expect(dragScale(h)).toEqual({ exp: 0, snap: true });
     h = up(h, letter('q'));
     expect(h).toEqual([]);

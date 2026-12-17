@@ -185,7 +185,7 @@
   transform: translateY(-50%);
 }
 
-/* keys: Shift (x10) / Alt (x0.1) light a cap at the gauge's top / bottom end; Q shows a
+/* keys: Control (largest step) / Alt (smallest) light a cap at the gauge's top / bottom end; Q shows a
    magnet glyph at the left end (and the snap ticks on a bar) */
 .vn-num-speed[data-key]::after {
   position: absolute;

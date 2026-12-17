@@ -6,6 +6,7 @@ import {
   newSpeedState,
   rebasesVertical,
   SPEED_DEAD_PX,
+  SPEED_MAX_EXP,
   SPEED_DECADE_PX,
   speedAt,
   speedExp,
@@ -48,23 +49,24 @@ describe('drag speed (continuous)', () => {
     expect(tickGap(5)).toBe(3);
     expect(tickGap(-5)).toBe(32);
   });
-  it('the gauge position: centre = x1, top = x1000, bottom = x0.001', () => {
+  it('the gauge position: centre = x1, top = x100, bottom = x0.01', () => {
     expect(gaugePos(0)).toBe(0.5);
-    expect(gaugePos(3)).toBe(0);
-    expect(gaugePos(-3)).toBe(1);
-    // Shift on top of the fastest vertical speed still moves the marker
-    expect(gaugePos(3)).toBeLessThan(gaugePos(2));
-    expect(gaugePos(1.5)).toBe(0.25);
+    expect(gaugePos(2)).toBe(0);
+    expect(gaugePos(-2)).toBe(1);
+    expect(gaugePos(1)).toBe(0.25);
     expect(gaugePos(4)).toBe(0);
   });
 });
 
 describe('scale keys fix the speed', () => {
-  it('with Shift / Alt held the vertical offset is ignored', () => {
+  it('Control / Alt set the largest / smallest step (the range ends), whatever the height', () => {
     for (const dy of [-300, -50, 0, 12, 300]) {
-      expect(10 ** dragExp(dy, 1)).toBeCloseTo(10);
-      expect(10 ** dragExp(dy, -1)).toBeCloseTo(0.1);
+      expect(dragExp(dy, 1)).toBe(SPEED_MAX_EXP);
+      expect(dragExp(dy, -1)).toBe(-SPEED_MAX_EXP);
     }
+    // the same as the pointer's farthest reach
+    expect(dragExp(1, 1)).toBe(speedExp(-1000, {}));
+    expect(dragExp(1, -1)).toBe(speedExp(1000, {}));
   });
   it('without a key it is the vertical rule', () => {
     expect(dragExp(-(SPEED_DEAD_PX + 40), 0)).toBeCloseTo(1);
@@ -83,7 +85,7 @@ describe('scale keys fix the speed', () => {
   });
 });
 
-describe('Ctrl freezes the vertical speed', () => {
+describe('Shift (freeze) holds the vertical speed', () => {
   const y0 = 500;
   it('dyForSpeedExp inverts the vertical rule', () => {
     for (const e of [-2, -1.3, 0, 0.7, 2]) expect(speedExp(dyForSpeedExp(e), {})).toBeCloseTo(e);
@@ -100,10 +102,12 @@ describe('Ctrl freezes the vertical speed', () => {
     const r4 = speedAt(r3.st, y0 - 300, 0, true);
     expect(r4.exp).toBeCloseTo(0.5);
   });
-  it('Shift / Alt multiply on top while Ctrl is held', () => {
+  it('Control / Alt still set the range ends while frozen; their release goes back to it', () => {
     const f = speedAt(newSpeedState(y0), y0 + dyForSpeedExp(0.5), 0, true);
-    expect(speedAt(f.st, y0, 1, true).exp).toBeCloseTo(1.5);
-    expect(speedAt(f.st, y0, -1, true).exp).toBeCloseTo(-0.5);
+    const up = speedAt(f.st, y0, 1, true);
+    expect(up.exp).toBe(SPEED_MAX_EXP);
+    expect(speedAt(f.st, y0, -1, true).exp).toBe(-SPEED_MAX_EXP);
+    expect(speedAt(up.st, y0, 0, true).exp).toBeCloseTo(0.5);
   });
   it('release re-bases at the pointer: the speed continues from the frozen value', () => {
     const f = speedAt(newSpeedState(y0), y0 + dyForSpeedExp(0.5), 0, true);
@@ -114,9 +118,9 @@ describe('Ctrl freezes the vertical speed', () => {
     // moving on from there follows the vertical rule relative to the new origin
     expect(speedAt(rel.st, y0 - 250 - SPEED_DECADE_PX, 0, false).exp).toBeCloseTo(1.5);
   });
-  it('without Ctrl nothing changes (scale key alone is exact, release re-bases to x1)', () => {
+  it('not frozen: a scale key alone is the range end, release re-bases to x1', () => {
     const a = speedAt(newSpeedState(y0), y0 - 100, 1, false);
-    expect(a.exp).toBe(1);
+    expect(a.exp).toBe(SPEED_MAX_EXP);
     const b = speedAt(a.st, y0 - 100, 0, false);
     expect(b.exp).toBe(0);
   });

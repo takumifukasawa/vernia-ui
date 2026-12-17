@@ -1,6 +1,6 @@
 /**
  * Scaled motion on absolute picks (a plane, strip, wheel or disc where a press sets the value under
- * the pointer). Once Shift or Alt is held (factor != 1) the pick turns relative for the rest of the
+ * the pointer). Once Control or Alt is held (factor != 1) the pick turns relative for the rest of the
  * drag: a virtual pointer moves by the pointer's motion times the factor, kept inside the box, and
  * the value is read under it. Releasing the key keeps it relative at x1, so the value does not jump
  * back to the pointer.

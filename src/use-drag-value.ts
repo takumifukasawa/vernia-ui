@@ -1,14 +1,15 @@
 /**
  * Press / drag / click on a value: a press that moves less than DRAG_THRESHOLD_PX sideways is a
  * click; once it moves, every move reports the sideways step since the last move and the speed
- * (drag-speed.ts: the vertical offset since the press, Shift / Alt, Control). Escape (`cancel`)
+ * (drag-speed.ts: the vertical offset since the press, Control / Alt, Shift). Escape (`cancel`)
  * ends a drag and lets the owner restore its value.
- * The keys are read mid-drag (useDragKeys, on window during the drag only): Shift x10 and Alt x0.1
+ * The keys are read mid-drag (useDragKeys, on window during the drag only): Control (largest step, x100) and Alt (smallest, x0.01)
  * fix the speed (the vertical offset is ignored while held, and the release re-bases the vertical
- * origin to the pointer; unless `scaleKeys: false`), Q sets `snap`.
+ * origin to the pointer; unless `scaleKeys: false`), Shift freezes it (Control with
+ * `scaleKeys: false`), Q sets `snap`.
  */
 import { useRef, useState, type PointerEvent } from 'react';
-import { dragScale, type HeldKeys } from './drag-modifiers';
+import { dragScale, freezeHeld, type HeldKeys } from './drag-modifiers';
 import { newSpeedState, speedAt, type SpeedState } from './drag-speed';
 import { useDragKeys } from './use-drag-keys';
 
@@ -38,7 +39,7 @@ export type DragFeedback = {
   keyExp: number;
   snap: boolean;
   offset: number;
-  /** Ctrl held: the vertical speed is frozen */
+  /** the freeze key held: the vertical speed is frozen */
   frozen: boolean;
 };
 
@@ -55,7 +56,8 @@ export type DragValueHandlers = {
 
 export type DragValueOptions = {
   disabled?: boolean;
-  /** Shift / Alt scale the speed (default true; false when they pick a colour channel). */
+  /** Control / Alt scale the speed and Shift freezes it (default true; false when Shift / Alt
+   * pick a colour channel: then Control freezes). */
   scaleKeys?: boolean;
 };
 
@@ -74,8 +76,8 @@ export function useDragValue(h: DragValueHandlers, opts: DragValueOptions = {}) 
   const feedback = (l: Live, held: HeldKeys) => {
     const k = dragScale(held, scaleOpts);
     // a scale key fixes the speed (the vertical offset is ignored); its release re-bases the origin;
-    // Ctrl freezes the vertical speed (model speedAt)
-    const sp = speedAt(l.speed, l.y, k.exp, held.includes('control'));
+    // the freeze key (Shift) freezes the vertical speed (model speedAt)
+    const sp = speedAt(l.speed, l.y, k.exp, freezeHeld(held, scaleOpts));
     l.speed = sp.st;
     return {
       exp: sp.exp,

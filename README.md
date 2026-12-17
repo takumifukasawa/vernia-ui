@@ -68,32 +68,33 @@ element further down the page.
 ## Keys
 
 Keys speed up what the pointer does; every operation also works without them. Alt is Option on
-macOS; Cmd is Ctrl elsewhere.
+macOS; Cmd is Ctrl elsewhere. While dragging, Ctrl is the Control key on every platform (on macOS
+press it after the drag has started: Control + click is a right-click).
 
 ### NumberField
 
-| While dragging          | Effect                                                 |
-| ----------------------- | ------------------------------------------------------ |
-| move up / down          | faster / slower (continuous, x0.01 to x100)            |
-| Shift / Alt             | x10 / x0.1                                             |
-| Q (held)                | snap to the snap step                                  |
-| Ctrl (pressed mid-drag) | hold the current speed                                 |
-| Escape                  | cancel: back to the start value                        |
-| **Focused**             |                                                        |
-| ↑ ↓                     | ±1 step (Shift: ± the snap step, Alt: ±0.1 step)       |
-| Enter, or Cmd+=         | type a number or an expression in `x` (Enter / Escape) |
+| While dragging           | Effect                                                 |
+| ------------------------ | ------------------------------------------------------ |
+| move up / down           | faster / slower (continuous, x0.01 to x100)            |
+| Ctrl / Alt               | largest / smallest step (x100 / x0.01)                 |
+| Q (held)                 | snap to the snap step                                  |
+| Shift (pressed mid-drag) | hold the current speed                                 |
+| Escape                   | cancel: back to the start value                        |
+| **Focused**              |                                                        |
+| ↑ ↓                      | ±1 step (Shift: ± the snap step, Alt: ±0.1 step)       |
+| Enter, or Cmd+=          | type a number or an expression in `x` (Enter / Escape) |
 
 A click without moving also types. On a ranged field a press away from the value line jumps there.
 
 ### ColorField, ColorPopover
 
-| Where                         | Keys                                                          |
-| ----------------------------- | ------------------------------------------------------------- |
-| hex text                      | Enter / blur commits, Escape reverts                          |
-| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: ×10)                   |
-| popover strips (hue, alpha)   | ← → (Shift: ×10)                                              |
-| while dragging in the popover | Shift x10 / Alt x0.1 (the handle leaves the pointer); Q snaps |
-| popover                       | Escape closes and restores the colour it opened with          |
+| Where                         | Keys                                                         |
+| ----------------------------- | ------------------------------------------------------------ |
+| hex text                      | Enter / blur commits, Escape reverts                         |
+| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: ×10)                  |
+| popover strips (hue, alpha)   | ← → (Shift: ×10)                                             |
+| while dragging in the popover | Ctrl x10 / Alt x0.1 (the handle leaves the pointer); Q snaps |
+| popover                       | Escape closes and restores the colour it opened with         |
 
 ### Switch, Checkbox, ToggleButton
 
@@ -112,7 +113,7 @@ vertical drag across a column of toggles sets every row it sweeps to the first o
 | --------------------------------- | ---------------------------------------------------- |
 | H / M / S / F                     | pick the unit the drag changes                       |
 | Q (held)                          | change only that unit's digits (no carry)            |
-| Shift / Alt                       | x10 / x0.1                                           |
+| Ctrl / Alt                        | largest / smallest step (x100 / x0.01)               |
 | Escape                            | cancel                                               |
 | **Focused**                       |                                                      |
 | Enter                             | type a timecode, frames (`855f`) or seconds (`1.5s`) |
@@ -126,9 +127,9 @@ FramesField is a NumberField in whole frames; Q and Shift+↑ snap to one second
 | --------------------- | ------------------------------------------ |
 | up / down             | more / less                                |
 | sideways              | speed: right faster, left finer            |
-| Shift / Alt           | x10 / x0.1                                 |
+| Ctrl / Alt            | largest / smallest step (x100 / x0.01)     |
 | Q (held)              | snap to 0.1                                |
-| Ctrl                  | hold the current speed                     |
+| Shift                 | hold the current speed                     |
 | Escape                | cancel                                     |
 | **Focused / hovered** |                                            |
 | ↑ ↓                   | ±0.01 (Shift: ±0.1, Alt: ±0.001)           |

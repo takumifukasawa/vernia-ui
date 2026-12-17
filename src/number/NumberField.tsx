@@ -10,10 +10,11 @@
  * - a press away from the value line of a ranged field jumps to the pointer;
  * - a click without moving = typing, with a leading ƒ (expressions in `x`);
  * - snap: the owner's magnet button (`snap`), or Q held while dragging; snap ticks on a bar.
- * Shift / Alt / Q / ↑ ↓ are shortcuts for the same operations, never the only way.
- * Keys (drag-modifiers.ts): while dragging Shift = x10, Alt / Option = x0.1, Q = snap,
- * read mid-drag (window listeners during the drag only). The gauge's range grows by the key
- * decade and its marker moves with the key; a cap at the gauge's top (Shift) or bottom (Alt) shows
+ * Control / Alt / Shift / Q / ↑ ↓ are shortcuts for the same operations, never the only way.
+ * Keys (drag-modifiers.ts): while dragging Control = the largest step (x100), Alt / Option = the
+ * smallest (x0.01), Shift = hold the
+ * speed, Q = snap, read mid-drag (window listeners during the drag only). The key puts the gauge's marker at
+ * its end; a cap at the gauge's top (Control) or bottom (Alt) shows
  * the key part; Q shows the snap ticks and a magnet glyph. Focused: ↑ ↓ = ±1 step, Shift = ± snap
  * interval, Alt / Option = ±0.1 step, Cmd+= (Ctrl+= off macOS) = expression mode.
  */
@@ -26,6 +27,7 @@ import {
   type SpeedState,
   detectPlatform,
   dragScale,
+  freezeHeld,
   keyNames,
   numberFocusKey,
   type HeldKeys,
@@ -73,7 +75,7 @@ type Press = {
   id: number;
   x: number;
   x0: number;
-  /** last pointer y; the speed rule's state (origin, key part, Ctrl-frozen speed) */
+  /** last pointer y; the speed rule's state (origin, key part, Shift-frozen speed) */
   y: number;
   speed: SpeedState;
   v: number;
@@ -99,7 +101,7 @@ export function NumberField(p: NumberFieldProps) {
   /** the drag's feedback and emitted value for the held keys (pr.v stays unsnapped) */
   const apply = (pr: Press, held: HeldKeys) => {
     const k = dragScale(held);
-    const sp = speedAt(pr.speed, pr.y, k.exp, held.includes('control'));
+    const sp = speedAt(pr.speed, pr.y, k.exp, freezeHeld(held));
     pr.speed = sp.st;
     const exp = sp.exp;
     const snapped = p.snap || k.snap ? snapTo(pr.v, spec.snap) : pr.v;
@@ -161,7 +163,7 @@ export function NumberField(p: NumberFieldProps) {
     }
     pr.y = e.clientY;
     const held = keys.current();
-    const sp = speedAt(pr.speed, pr.y, dragScale(held).exp, held.includes('control'));
+    const sp = speedAt(pr.speed, pr.y, dragScale(held).exp, freezeHeld(held));
     pr.speed = sp.st;
     const exp = sp.exp;
     pr.v = clampValue(spec, pr.v + (e.clientX - pr.x) * dragRate(spec, pr.rect.width, 10 ** exp));
@@ -280,7 +282,7 @@ export function NumberField(p: NumberFieldProps) {
         title={
           p.disabled
             ? `${name} (read-only)`
-            : `${name}: drag, or click to type (dragging: Shift x10, ${KEYS.alt} x0.1, Q snap; ${KEYS.command}+= expression)`
+            : `${name}: drag, or click to type (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap; ${KEYS.command}+= expression)`
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

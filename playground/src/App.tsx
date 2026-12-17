@@ -99,7 +99,10 @@ function LabSections() {
             </li>
             <li>Click without moving: type a number or an expression in x (ƒ), Enter / Esc.</li>
             <li>Magnet button: snap On / Off (ticks on bars). Q while dragging = snap for now.</li>
-            <li>Shortcuts only: Shift ×10, Alt ×0.1, ↑ ↓ when focused, Esc cancels a drag.</li>
+            <li>
+              Shortcuts only: Ctrl largest step (×100), Alt smallest (×0.01), Shift holds the speed,
+              ↑ ↓ when focused, Esc cancels a drag.
+            </li>
           </ul>
         </div>
       </section>
