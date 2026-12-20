@@ -159,6 +159,17 @@ where it started); a click toggles with `onChange` only.
 A Checkbox with `mixed` is neither on nor off (`aria-checked="mixed"`, a dash): a click, Space /
 Enter turn it on; a swipe or a letter key sets the state it names.
 
+`id` and `data-*` props go to the toggle's button. `children` on a Switch or Checkbox is visible
+text after it (outside the input); clicking the text toggles like a click on the toggle. The
+accessible name stays `label`.
+
+### Segmented
+
+A strip of mutually exclusive choices (`role="radiogroup"`). An item is `{ id, label }`, where `id`
+is the choice's value; `tip` is its hover description (the native tooltip for now, like Button's
+`tip`), and `elementId` and `data-*` go to its button. `id` and `data-*` on `Segmented` go to the
+strip.
+
 ### Timecode, FramesField
 
 | While dragging a Timecode segment | Effect                                               |

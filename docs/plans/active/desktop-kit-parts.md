@@ -46,6 +46,17 @@ render-riff が kit の ColorField を vernia-ui の ColorField に置き換え�
 
 ColorPopover の hex 欄（打鍵ごとに `onChange`）は変えない。確定ごとに 1 回の `onChange` が要るときは ColorField を使う。
 
+### 0.3.2（Segmented と toggle の属性）
+
+render-riff の K5（TextField、Checkbox、Switch、Segmented への置き換え）で足りなかったもの（2026-12-20 の依頼）。
+
+| 追加                                                     | 要点                                                                                                                                                                 |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SegmentedItem` の `tip`、`elementId`、`data-*`          | `tip` は Button と同じく `title` に入る。`id` は選択肢の値なので、ボタンの HTML id は `elementId` で受ける                                                           |
+| `Segmented` の `id`、`data-*`                            | 帯（radiogroup）に付く                                                                                                                                               |
+| `Switch` / `Checkbox` / `ToggleButton` の `id`、`data-*` | ボタンに付く。部品自身の属性（`data-on` など）が勝つ                                                                                                                 |
+| `Switch` / `Checkbox` の `children`                      | 部品の後ろに見える文字を置く。押すとトグルする（mixed なら On）。入力の外に置くので「入力の中に文字を出さない」規律には当たらない。accessible name は `label` のまま |
+
 ### 0.4.0（portal とポップアップ）
 
 1. portal 先にテーマを届ける仕組み（下の「portal とテーマ」）。Knob の拡大表示もこれに載せる（`docs/tech-debt.md` の #1 を返済する）。
@@ -73,9 +84,12 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T7: render-riff のセッションに 0.3.0 の内容を送る。公開後にバージョンを送る
 - [x] T8: ColorField の `picker` と `invalidCommit`（0.3.1。render-riff の依頼）
 - [x] T9: 0.3.1 の公開後に render-riff のセッションへバージョンを送る
+- [x] T10: Segmented の項目の `tip` と属性、toggle の属性と `children`（0.3.2。render-riff の依頼）
+- [ ] T11: 0.3.2 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
+- 2026-12-20: Segmented の項目の `id` は選択肢の値のまま変えない。ボタンの HTML id は `elementId` で受ける（落選: 値を `value` に改名する案。stable の型を壊す）。
 - 2026-12-20: render-riff のセッションが 0.3.0 の範囲を了承した。render-riff は Show を含めて高さを 18 px に揃え密度の段をなくすとユーザーが決めたので、`size` が無くてよい。kit の variant の `ok` / `warn` / `caption` / `card` は render-riff 側で `className` を足して作る。
 - 2026-12-20: 0.3.0 の範囲を上の表にした。新しい部品は experimental から出す。`size` と kit の variant のうち 4 種は作らない（理由は上）。
 
@@ -86,3 +100,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: ユーザーの依頼で VectorField に比率ロック（`lock`、`onLockChange`、`scaleLocked`）を足した。ドラッグは開始時のベクトルから拡大縮小し、開始時に 0 の成分を動かしたときはその成分だけ変える。
 - 2026-12-20: 0.3.0 を公開し、render-riff に伝えた。render-riff の依頼で ColorField に `picker` と `invalidCommit` を足した（ブランチ `takumifukasawa/colorfield-picker`、0.3.1）。`ColorPopover` から `Plane`、`SEED_RECENT`、`RECENT_LIMIT` を export し、`ChannelNumbers` に `channels` を足した（どれも内部の部品で、パッケージの export は増やしていない）。
 - 2026-12-20: 0.3.1 を公開し（承認は自動レビューの後）、render-riff にバージョンを送った。
+- 2026-12-20: render-riff の依頼で Segmented と toggle に属性と見える文字を足した（ブランチ `takumifukasawa/item-attrs`、0.3.2。`src/element-attrs.ts` の `elementAttrs` で `id` と `data-*` を拾う）。

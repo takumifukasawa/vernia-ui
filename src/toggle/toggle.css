@@ -11,6 +11,16 @@
   height: var(--vn-control-height);
   vertical-align: middle;
 }
+.vn .vn-toggle-text {
+  color: var(--vn-text);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.vn .vn-toggle-text[data-disabled] {
+  color: var(--vn-text-inert);
+  cursor: not-allowed;
+}
 .vn .vn-toggle {
   all: unset;
   position: relative;

@@ -24,6 +24,7 @@ export function BasicsPage() {
   const [uv, setUv] = useState<number[]>([0.5, 0.5]);
   const [quat, setQuat] = useState<number[]>([0, 0, 0, 1]);
   const [scale, setScale] = useState<number[]>([0.1, 0.2, 0.3]);
+  const [loop, setLoop] = useState(true);
   const [lock, setLock] = useState(true);
   const [name, setName] = useState('Cube');
   const [rows, setRows] = useState<boolean[]>([true, false, true]);
@@ -132,12 +133,17 @@ export function BasicsPage() {
             />
           </FieldRow>
         ))}
+        <FieldRow label="Loop">
+          <Checkbox label="Loop playback" value={loop} onChange={setLoop}>
+            Loop playback
+          </Checkbox>
+        </FieldRow>
         <FieldRow label="View">
           <Segmented
             aria-label="View"
             items={[
-              { id: 'dope', label: 'Dope' },
-              { id: 'curves', label: 'Curves' },
+              { id: 'dope', label: 'Dope', tip: 'Dope sheet: keys per channel' },
+              { id: 'curves', label: 'Curves', tip: 'Curve editor: values over time' },
             ]}
             value={mode}
             onChange={setMode}

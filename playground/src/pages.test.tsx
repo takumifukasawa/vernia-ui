@@ -62,6 +62,8 @@ describe('playground pages render', () => {
       2, 3, 3, 4,
     ]);
     expect(host.querySelector('[aria-checked="mixed"]')).not.toBeNull();
+    expect(host.querySelector('.vn-toggle-text')!.textContent).toBe('Loop playback');
+    expect(host.querySelector<HTMLElement>('.vn-seg-item')!.title).toMatch(/^Dope sheet/);
   });
 
   it('the Inputs lab shows eight working colour variants and their Inspector rows', () => {
