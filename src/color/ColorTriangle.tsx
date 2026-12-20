@@ -110,6 +110,7 @@ function Triangle(p: ColorInputProps) {
     },
     {
       disabled: p.disabled,
+      lifecycle: p,
       onPress(e, r) {
         zone.current = triangleContains(e.clientX, e.clientY, r, c.h)
           ? 'triangle'

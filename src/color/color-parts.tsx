@@ -5,17 +5,27 @@
  * half with alpha over a checkerboard) and the drag feedback ticks of NumberField.
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { tickGap, type DragFeedback, rowStateAttrs, type FieldStateProps } from '../core';
+import {
+  tickGap,
+  type DragFeedback,
+  type DragLifecycleProps,
+  rowStateAttrs,
+  type FieldStateProps,
+} from '../core';
 import { TextInput } from '../parts/TextInput';
 import { formatHex, formatOpaqueHex, parseColor, type Hsva } from './color-model';
 import { SnapIcon } from '../number/NumberField';
 
-export type ColorInputProps = FieldStateProps & {
-  /** Accessible name ("Base colour"). */
-  label: string;
-  value: Hsva;
-  onChange: (c: Hsva) => void;
-};
+/** `onDragStart` / `onDragEnd` (DragLifecycleProps) bracket a drag on any of the input's drag
+ * surfaces (plane, strips, wheel, H S V A fields); typing, keys and recent chips call only
+ * onChange. */
+export type ColorInputProps = FieldStateProps &
+  DragLifecycleProps & {
+    /** Accessible name ("Base colour"). */
+    label: string;
+    value: Hsva;
+    onChange: (c: Hsva) => void;
+  };
 
 type Draft = { text: string; start: Hsva; invalid: boolean };
 

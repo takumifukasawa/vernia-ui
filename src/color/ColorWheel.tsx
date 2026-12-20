@@ -61,6 +61,7 @@ function Wheel(p: ColorInputProps) {
     },
     {
       disabled: p.disabled,
+      lifecycle: p,
       onPress(e, r) {
         zone.current = wheelZoneAt(e.clientX, e.clientY, r);
         if (!zone.current) return false;

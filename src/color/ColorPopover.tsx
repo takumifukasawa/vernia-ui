@@ -218,10 +218,13 @@ export function PopoverShell(
 
 function Plane(p: ColorInputProps) {
   const c = p.value;
-  const pick = usePickDrag((x, y, r, snap) => {
-    const n = { ...c, ...planeAt(x, y, r) };
-    p.onChange(snap ? snapChannels(n, ['s', 'v']) : n);
-  });
+  const pick = usePickDrag(
+    (x, y, r, snap) => {
+      const n = { ...c, ...planeAt(x, y, r) };
+      p.onChange(snap ? snapChannels(n, ['s', 'v']) : n);
+    },
+    { lifecycle: p },
+  );
   const hue = formatOpaqueHex({ h: c.h, s: 1, v: 1, a: 1 });
   return (
     <div
@@ -259,10 +262,13 @@ export function PickStrip(p: ColorInputProps & { channel: 'h' | 'a' }) {
   const c = p.value;
   const ch = p.channel;
   const t = ch === 'h' ? c.h / 360 : c.a;
-  const pick = usePickDrag((x, _y, r, snap) => {
-    const n = withChannel(c, ch, stripAt(x, r));
-    p.onChange(snap ? snapChannels(n, [ch]) : n);
-  });
+  const pick = usePickDrag(
+    (x, _y, r, snap) => {
+      const n = withChannel(c, ch, stripAt(x, r));
+      p.onChange(snap ? snapChannels(n, [ch]) : n);
+    },
+    { lifecycle: p },
+  );
   const name = `${p.label}: ${STRIP_NAME[ch]}`;
   return (
     <div
@@ -326,6 +332,8 @@ export function ChannelNumbers(p: ColorInputProps) {
           spec={NUMBER_SPECS[ch]}
           value={channelNumber(p.value, ch)}
           onChange={(n) => p.onChange(withChannelNumber(p.value, ch, n))}
+          onDragStart={p.onDragStart}
+          onDragEnd={p.onDragEnd}
           disabled={p.disabled}
         />
       ))}

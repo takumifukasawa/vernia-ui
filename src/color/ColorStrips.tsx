@@ -24,6 +24,7 @@ import {
   withChannel,
   type Channel,
   type Hsva,
+  sameHsva,
 } from './color-model';
 import { LINE_GRAB_PX } from '../number/number-model';
 
@@ -102,7 +103,7 @@ export function ChannelStrip(p: ColorInputProps & { channel: Channel }) {
         set(withChannel(value.current, ch, stripAt(press.x0, press.rect)));
       },
     },
-    { disabled: p.disabled },
+    { disabled: p.disabled, lifecycle: p },
   );
   const name = `${p.label} ${CHANNEL_NAMES[ch]}`;
   return (
@@ -128,8 +129,10 @@ export function ChannelStrip(p: ColorInputProps & { channel: Channel }) {
           e.preventDefault();
           const d = (e.key === 'ArrowRight' ? 1 : -1) * channelKeyStep(ch, focusStepSize(e));
           p.onChange(nudgeChannel(p.value, ch, d));
-        } else if (e.key === 'Escape' && scrub.cancel()) {
-          p.onChange(start.current);
+        } else if (e.key === 'Escape') {
+          scrub.cancel(() => {
+            if (!sameHsva(p.value, start.current)) p.onChange(start.current);
+          });
         }
       }}
     >

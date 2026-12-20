@@ -39,7 +39,7 @@ function Disc(p: ColorInputProps) {
       const n = { ...c, ...discAt(x, y, r, c.h) };
       p.onChange(snap ? snapChannels(n, ['h', 's']) : n);
     },
-    { disabled: p.disabled },
+    { disabled: p.disabled, lifecycle: p },
   );
   // ← → hue, ↑ ↓ saturation; Shift = the snap interval, Alt = fine
   const keys = (e: KeyboardEvent) => {

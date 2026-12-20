@@ -4,12 +4,15 @@
  * follows a virtual pointer that moves by the pointer's motion times the factor
  * (virtual-pointer.ts), so the handle leaves the pointer and the change of speed is visible. Q asks
  * the owner to snap (`snap` in `set`; `snap` in the result shows the snap mark). Keys are read
- * mid-drag (window listeners during the drag only).
+ * mid-drag (window listeners during the drag only). `lifecycle` (DragLifecycleProps): the press
+ * starts the drag (before its first set), the release ends it ('commit'), pointer cancel / lost
+ * capture / window blur / unmount end it ('lost').
  */
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { moveVirtualPointer, startVirtualPointer, type VirtualPointer } from './virtual-pointer';
 import { dragScale, scaleFactor, type HeldKeys } from './drag-modifiers';
 import { useDragKeys } from './use-drag-keys';
+import { useDragLifecycle, type DragLifecycleProps } from './drag-lifecycle';
 
 export type PickSet = (x: number, y: number, r: DOMRect, snap: boolean) => void;
 
@@ -18,6 +21,8 @@ export function usePickDrag(
   opts: {
     disabled?: boolean;
     onPress?: (e: PointerEvent<HTMLElement>, r: DOMRect) => boolean;
+    /** The owner's onDragStart / onDragEnd. */
+    lifecycle?: DragLifecycleProps;
   } = {},
 ) {
   const vp = useRef<VirtualPointer | null>(null);
@@ -30,9 +35,14 @@ export function usePickDrag(
     const v = vp.current;
     if (v && rect.current) setRef.current(v.eff.x, v.eff.y, rect.current, dragScale(held).snap);
   });
-  const end = () => {
+  const drop = () => {
     vp.current = null;
     keys.end();
+  };
+  const life = useDragLifecycle(opts.lifecycle ?? {}, drop);
+  const end = (how: 'commit' | 'lost') => {
+    drop();
+    life.end(how);
   };
 
   const handlers = {
@@ -45,6 +55,7 @@ export function usePickDrag(
       rect.current = r;
       vp.current = startVirtualPointer({ x: e.clientX, y: e.clientY });
       keys.begin(e);
+      life.start();
       set(e.clientX, e.clientY, r, dragScale(keys.current()).snap);
     },
     onPointerMove(e: PointerEvent<HTMLElement>) {
@@ -57,9 +68,9 @@ export function usePickDrag(
       vp.current = next;
       set(next.eff.x, next.eff.y, r, k.snap);
     },
-    onPointerUp: end,
-    onPointerCancel: end,
-    onLostPointerCapture: end,
+    onPointerUp: () => end('commit'),
+    onPointerCancel: () => end('lost'),
+    onLostPointerCapture: () => end('lost'),
   };
   return { handlers, snap: dragScale(keys.held).snap };
 }
