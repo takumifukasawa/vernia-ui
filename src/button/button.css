@@ -1,0 +1,89 @@
+/* Button and IconButton (button/Button.tsx). No transitions (decision 0006). */
+
+.vn .vn-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: var(--vn-control-height);
+  min-width: 0;
+  padding: var(--vn-optical-y) var(--vn-padding) 0;
+  border: 0;
+  border-radius: var(--vn-radius);
+  background: var(--vn-control);
+  color: var(--vn-text);
+  font: inherit;
+  font-size: var(--vn-font-size);
+  font-weight: var(--vn-font-weight);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vn .vn-btn:is(:hover, [data-force~='hover']):not(:disabled) {
+  background: var(--vn-control-hover);
+}
+.vn .vn-btn[aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--vn-accent);
+}
+
+.vn .vn-btn[data-variant='primary'] {
+  background: var(--vn-accent);
+  color: var(--vn-accent-fg);
+}
+.vn .vn-btn[data-variant='primary']:is(:hover, [data-force~='hover']):not(:disabled) {
+  background: var(--vn-accent);
+  filter: brightness(1.08);
+}
+.vn .vn-btn[data-variant='danger'] {
+  color: var(--vn-error);
+}
+.vn .vn-btn[data-variant='ghost'] {
+  background: transparent;
+}
+.vn .vn-btn[data-variant='ghost']:is(:hover, [data-force~='hover']):not(:disabled) {
+  background: var(--vn-control);
+}
+.vn .vn-btn[data-variant='link'] {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--vn-accent-line);
+}
+.vn .vn-btn[data-variant='link']:is(:hover, [data-force~='hover']):not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+/* not usable: no fill, a 1 px line, the inert grey (as the fields) */
+.vn .vn-btn:disabled {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--vn-control);
+  color: var(--vn-text-inert);
+  filter: none;
+  cursor: not-allowed;
+}
+.vn .vn-btn[data-variant='link']:disabled {
+  box-shadow: none;
+}
+
+.vn .vn-btn:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+
+/* IconButton: a square of the control height, the icon centred (no optical shift: an icon has no
+   baseline) */
+.vn .vn-icon-btn {
+  width: var(--vn-control-height);
+  padding: 0;
+  color: var(--vn-text-muted);
+}
+.vn .vn-icon-btn:is(:hover, [data-force~='hover']):not(:disabled) {
+  color: var(--vn-text);
+}
+.vn .vn-icon-btn > svg {
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}

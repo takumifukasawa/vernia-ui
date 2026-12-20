@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from 'vitest';
 import { dragX, lifecycleLog, mount, pointer, type Mounted } from '../test-dom';
-import { Switch, ToggleButton, type StrokeRow, type ToggleProps } from './Toggle';
+import { Checkbox, Switch, ToggleButton, type StrokeRow, type ToggleProps } from './Toggle';
 
 let m: Mounted | null = null;
 afterEach(() => {
@@ -53,4 +53,40 @@ it('a stroke: the row where it started reports one start / end for the whole swe
   pointer(el, 'pointerup', 10, 60);
   expect(log).toEqual(['start', 'end commit']);
   expect(rows).toEqual(['begin true', 'end']);
+});
+
+function mixedBox() {
+  const changes: boolean[] = [];
+  let mixed = true;
+  let v = false;
+  const node = () => (
+    <Checkbox
+      label="M"
+      value={v}
+      mixed={mixed}
+      onChange={(n) => {
+        changes.push(n);
+        v = n;
+        mixed = false;
+        m!.render(node());
+      }}
+    />
+  );
+  m = mount(node());
+  return { changes, el: m.host.querySelector('button')! };
+}
+
+it('Checkbox mixed: aria-checked is mixed; a click turns it on', () => {
+  const { changes, el } = mixedBox();
+  expect(el.getAttribute('aria-checked')).toBe('mixed');
+  dragX(el, 50, [50]);
+  expect(changes).toEqual([true]);
+  expect(el.getAttribute('aria-checked')).toBe('true');
+});
+
+it('Checkbox mixed: a swipe to the left turns it off', () => {
+  const { changes, el } = mixedBox();
+  dragX(el, 50, [40, 20]);
+  expect(changes).toEqual([false]);
+  expect(el.getAttribute('aria-checked')).toBe('false');
 });

@@ -283,3 +283,42 @@
 .vn .vn-num-box {
   padding-top: var(--vn-optical-y);
 }
+/* VectorField's lock button: a square of the control height at the row's end (vector/VectorField.tsx) */
+.vn .vn-vector-lock {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--vn-control-height);
+  height: var(--vn-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vn-radius);
+  background: transparent;
+  color: var(--vn-text-inert);
+  cursor: pointer;
+}
+.vn .vn-vector-lock:is(:hover, [data-force~='hover']):not(:disabled) {
+  background: var(--vn-control);
+  color: var(--vn-text);
+}
+.vn .vn-vector-lock[aria-pressed='true'] {
+  color: var(--vn-accent-line);
+}
+.vn .vn-vector-lock:disabled {
+  cursor: not-allowed;
+}
+.vn .vn-vector-lock:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+  outline-offset: 1px;
+}
+.vn .vn-vector-lock > svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  pointer-events: none;
+}

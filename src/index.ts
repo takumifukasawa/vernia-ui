@@ -22,6 +22,7 @@ export { ColorPopover } from './color/ColorPopover';
 export * from './toggle/toggle-model';
 export {
   Checkbox,
+  type CheckboxProps,
   Switch,
   ToggleButton,
   type StrokeRow,
@@ -35,3 +36,5 @@ export { FramesField, Timecode, type TimeInputProps } from './time/Time';
 export * from './knob/knob-model';
 export { Knob, type KnobMode, type KnobProps } from './knob/Knob';
 export type { KnobReadout } from './knob/knob-model';
+
+export { Segmented, type SegmentedItem, type SegmentedProps } from './parts/Segmented';

@@ -23,14 +23,14 @@
 .vn .vn-toggle:hover {
   background: var(--vn-control-hover);
 }
-.vn .vn-toggle[data-on] {
+.vn .vn-toggle:is([data-on], [data-mixed]) {
   background: var(--vn-accent);
 }
 .vn .vn-toggle:focus-visible {
   outline: var(--vn-ring-width) solid var(--vn-focus);
   outline-offset: 1px;
 }
-.vn .vn-toggle[data-field-state='disabled'][data-on] {
+.vn .vn-toggle[data-field-state='disabled']:is([data-on], [data-mixed]) {
   background: var(--vn-control);
 }
 
@@ -83,7 +83,7 @@
   opacity: 0;
   pointer-events: none;
 }
-.vn-toggle[data-on] .vn-toggle-check {
+.vn-toggle:is([data-on], [data-mixed]) .vn-toggle-check {
   opacity: 1;
 }
 .vn-toggle[data-field-state='disabled'] .vn-toggle-check {

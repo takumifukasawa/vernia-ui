@@ -1,0 +1,73 @@
+# render-riff の desktop が要る部品を vernia-ui に足す（2026-12-20 開始）
+
+## 目的
+
+render-riff の desktop は、UI 部品（kit）を vernia-ui に置き換える（render-riff の計画 DG6、`docs/plans/active/dg6-vernia-kit.md`）。desktop が要る部品のうち vernia-ui に無いものを vernia-ui に作る。基本部品を先に作る。
+
+ユーザーが決めたこと（2026-12-20、render-riff のセッション経由）:
+
+- desktop が要る部品で vernia-ui に無いものは vernia-ui に作る。render-riff の kit では作り足さない。
+- Vector2 / Vector3 / Vector4 の入力も vernia-ui に作る。
+- 大きさはガイドラインの値（高さ 18 px、Geist 11 px）。vernia-ui の既定（`DEFAULT_THEME.controlHeight`、`font.size`）と同じ。
+- npm への公開はユーザーの承認で行う。push も頼まれてから行う。
+
+## 受け入れ条件
+
+- 各バージョンの部品が `npm run check` を通り、playground にページかデモがある。
+- 新しい部品は `src/experimental.ts` から出す（AGENTS.md の規律）。stable に移すのは使われ方が固まってから。
+- 公開したら、render-riff のセッションに部品名・export 名・props の要点・バージョンを送る。
+
+## 範囲とバージョン
+
+### 0.3.0（基本部品）
+
+| 部品              | export                                   | 置き場所           | 要点                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ---------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button            | `Button`、`ButtonProps`、`ButtonVariant` | experimental       | `variant`: `default` / `primary` / `danger` / `ghost` / `link`。`tip` は 0.3.0 では `title` に入る（Tooltip ができたら Tooltip で出す。props は変えない）。`disabled`。`type` の既定は `button`。ref を渡せる                                                                                                                       |
+| IconButton        | `IconButton`、`IconButtonProps`          | experimental       | `label`（aria-label と tip）、children がアイコン。Button と同じ `variant`                                                                                                                                                                                                                                                          |
+| TextField         | `TextField`、`TextFieldProps`            | experimental       | 1 行の文字入力（今の `parts/TextInput` を公開する）。`disabled` / `invalid`（`FieldStateProps`）、`numeric`（`inputMode="decimal"`）。spellCheck と autoComplete は切る                                                                                                                                                             |
+| VectorField       | `VectorField`、`VectorFieldProps`        | experimental       | NumberField を 2〜4 欄つないだ行（`position` で角を丸める）。`value: readonly number[]`（長さ 2〜4 = Vector2〜4）、`onChange(next, index)`、`spec`（全欄共通か欄ごと）、`axes`（既定 X Y Z W）、`lock` / `onLockChange`（比率を保つ。ユーザーの依頼、2026-12-20）、`onDragStart` / `onDragEnd` は欄ごとのドラッグを素通しで知らせる |
+| Checkbox の mixed | `Checkbox` に `mixed?: boolean`          | stable（追加のみ） | `aria-checked="mixed"`、見た目は横線。押すと On                                                                                                                                                                                                                                                                                     |
+| Segmented         | `Segmented`                              | stable に移す      | 振る舞いは変えない。experimental からも同じものを出し続ける                                                                                                                                                                                                                                                                         |
+
+0.3.0 で作らないもの:
+
+- `size`（sm / md / lg）: 高さはテーマの `controlHeight` の 1 値にする（ガイドラインの 18 px）。Show（タッチ）の大きいボタンが要るときにテーマで大きくするか、props にするかを決める。
+- kit の variant のうち `ok` / `warn` / `caption` / `card`: render-riff の使用数が少ないか（`warn` 1 箇所、`ok` 0 箇所）、アプリ固有の見た目（`card`、`caption`）なので、kit の側で `className` を足して作る。要るとわかったら足す。
+
+### 0.4.0（portal とポップアップ）
+
+1. portal 先にテーマを届ける仕組み（下の「portal とテーマ」）。Knob の拡大表示もこれに載せる（`docs/tech-debt.md` の #1 を返済する）。
+2. Tooltip（Button の `tip` を Tooltip で出す）、Popover（`placement.ts` の上）。
+3. Select、Menu / DropdownMenu。
+
+### その後（順は render-riff の使用数で決める）
+
+FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollArea、Combobox、TextContextMenu。Slider は NumberField の範囲つき（バー表示）で足りるかを先に確かめる。TreePicker は kit に残すか未定（render-riff 側の判断）。
+
+## portal とテーマ（0.4.0 で決める案）
+
+- portal する部品は、`document.body` 直下に `vn` クラスの入れ物を作り、その中に出す。
+- 入れ物には、呼び出し元の要素から一番近いテーマの根（`.vn`）の `--vn-*` を写す。`applyTheme` が書く変数の名前は `themeToCssVars` のキーで決まっているので、`getComputedStyle` で同じ名前を読んで写せる。
+- 落選しそうな案: portal 先を props で受けるだけにする（使う側が全部の portal に入れ物を渡すことになる）。
+
+## タスク
+
+- [x] T1: 決定 0008（vernia-ui を入力以外の部品にも広げる。ボタン・メニューの文字ラベルと「入力の中に文字を出さない」規律の関係）
+- [x] T2: Checkbox の `mixed`、Segmented の stable 化
+- [x] T3: TextField
+- [x] T4: Button / IconButton（`button.css`、theme の `control` / `controlHover` / `padding` / `font.weight` を使う）
+- [x] T5: VectorField
+- [x] T6: playground のページ、README の節、0.3.0 に上げる
+- [ ] T7: render-riff のセッションに 0.3.0 の内容を送る（済）。公開後にバージョンを送る
+
+## 決定ログ
+
+- 2026-12-20: render-riff のセッションが 0.3.0 の範囲を了承した。render-riff は Show を含めて高さを 18 px に揃え密度の段をなくすとユーザーが決めたので、`size` が無くてよい。kit の variant の `ok` / `warn` / `caption` / `card` は render-riff 側で `className` を足して作る。
+- 2026-12-20: 0.3.0 の範囲を上の表にした。新しい部品は experimental から出す。`size` と kit の variant のうち 4 種は作らない（理由は上）。
+
+## 進捗
+
+- 2026-12-20: 計画を書いた。render-riff の kit（`apps/desktop/src/renderer/src/kit/`）の Button、TextField、Checkbox、TimelineModeToggle と、render-riff での variant の使用数を読んだ。
+- 2026-12-20: T1〜T6 をブランチ `takumifukasawa/kit-basic-parts` で実装した（決定 0008、`src/button/`、`src/text/`、`src/vector/`、Checkbox の `mixed`、Segmented を `src/index.ts` へ、playground の Basics の節、README、`package.json` を 0.3.0）。`npm run check` は通った。main へのマージ・push・公開はユーザーの確認待ち。
+- 2026-12-20: ユーザーの依頼で VectorField に比率ロック（`lock`、`onLockChange`、`scaleLocked`）を足した。ドラッグは開始時のベクトルから拡大縮小し、開始時に 0 の成分を動かしたときはその成分だけ変える。

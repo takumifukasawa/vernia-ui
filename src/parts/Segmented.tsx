@@ -1,6 +1,6 @@
 /**
- * A row of mutually exclusive choices drawn as a strip of tabs (class `vn-seg`). Experimental:
- * exported from `vernia-ui/experimental`. Disabled: the choices stop and dim; invalid: a 1 px ring
+ * A row of mutually exclusive choices drawn as a strip of tabs (class `vn-seg`). Stable since
+ * 0.3.0 (exported from `vernia-ui`; `vernia-ui/experimental` still exports it). Disabled: the choices stop and dim; invalid: a 1 px ring
  * in the invalid colour around the strip.
  */
 import { FIELD_ROW_CLASS, rowStateAttrs, type FieldStateProps } from '../field-state';
