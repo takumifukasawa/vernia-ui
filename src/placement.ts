@@ -14,15 +14,24 @@ export const clampToView = (start: number, size: number, view: number, margin: n
   Math.max(margin, Math.min(start, view - margin - size));
 
 /**
- * Where a popover of `size` goes for `anchor`: below, left edges aligned; above when it does not
- * fit below but fits above; always clamped inside the viewport margin.
+ * Where a popover of `size` goes for `anchor`, left edges aligned: on the `prefer` side (default
+ * below), on the other side when it does not fit there but fits there; always clamped inside the
+ * viewport margin.
  */
-export function placePopover(anchor: Rect, size: Size, view: Size): { left: number; top: number } {
+export function placePopover(
+  anchor: Rect,
+  size: Size,
+  view: Size,
+  prefer: 'below' | 'above' = 'below',
+): { left: number; top: number } {
   const m = POPOVER_MARGIN_PX;
   const below = anchor.top + anchor.height + POPOVER_GAP_PX;
   const above = anchor.top - POPOVER_GAP_PX - size.height;
-  let top = below;
-  if (below + size.height > view.height - m && above >= m) top = above;
+  const fitsBelow = below + size.height <= view.height - m;
+  const fitsAbove = above >= m;
+  let top: number;
+  if (prefer === 'above') top = !fitsAbove && fitsBelow ? below : above;
+  else top = !fitsBelow && fitsAbove ? above : below;
   top = clampToView(top, size.height, view.height, m);
   const left = clampToView(anchor.left, size.width, view.width, m);
   return { left, top };

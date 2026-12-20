@@ -19,7 +19,6 @@
   background: var(--vn-control);
   cursor: pointer;
   touch-action: none;
-  transition: background 140ms;
 }
 .vn .vn-toggle:hover {
   background: var(--vn-control-hover);
@@ -60,9 +59,6 @@
 }
 .vn-toggle[data-on] .vn-toggle-knob {
   background: var(--vn-accent-fg);
-}
-.vn-toggle[data-dragging] .vn-toggle-knob {
-  transition: none;
 }
 .vn-toggle[data-field-state='disabled'] .vn-toggle-knob {
   background: var(--vn-text-inert);

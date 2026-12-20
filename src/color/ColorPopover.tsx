@@ -1,7 +1,8 @@
 /**
- * ColorPopover: swatch + hex field; the swatch opens a popover with a saturation / value plane,
- * a hue strip, an alpha strip (checkerboard) and recent colours. Everything changes the value
- * live. The popover is placed by `placePopover` (below, or above when it does not fit; always
+ * ColorPopover (the first candidate of the colour inputs): swatch + hex field; the swatch opens a
+ * popover with a head row (the colour it opened with | the current one, and an eyedropper where the
+ * browser has one), a saturation / value plane, a hue strip, an alpha strip (checkerboard), the
+ * H S V A number fields and recent colours. Everything changes the value live. The popover is placed by `placePopover` (above, or below when it does not fit; always
  * inside the viewport) and closes on a press outside or Escape (Escape also restores the colour it
  * opened with). It is rendered inside the field (position: fixed), so the theme root's variables
  * reach it. No words on screen: names are aria-label / title only.
@@ -16,18 +17,30 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { usePickDrag, rowStateAttrs, placePopover } from '../core';
+import { focusStepSize, usePickDrag, rowStateAttrs, placePopover } from '../core';
+import { NumberField, type FieldPosition } from '../number/NumberField';
+import type { NumberSpec } from '../number/number-model';
 import { HexInput, SnapGlyph, Swatch, swatchStyle, type ColorInputProps } from './color-parts';
 import {
+  CHANNELS,
+  CHANNEL_NAMES,
+  CHANNEL_SNAP,
+  channelKeyStep,
+  channelNumber,
+  channelScale,
   formatHex,
   formatOpaqueHex,
   hsvaFromHex,
+  nudgeChannel,
   planeAt,
+  planeKeyNudge,
   pushRecent,
   stripAt,
   snapChannels,
   stripGradient,
   withChannel,
+  withChannelNumber,
+  withSample,
   type Channel,
   type Hsva,
 } from './color-model';
@@ -41,9 +54,11 @@ export function ColorPopover(p: ColorInputProps) {
     <PopoverRow {...p} name="open picker">
       {(q) => (
         <>
+          <PopoverHead {...q} />
           <Plane {...q} />
           <PickStrip {...q} channel="h" />
           <PickStrip {...q} channel="a" />
+          <ChannelNumbers {...q} />
           <RecentRow {...q} />
         </>
       )}
@@ -134,6 +149,8 @@ export function PopoverShell(
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const onClose = useRef(p.onClose);
+  /** the eyedropper is open (or has just closed): its Escape / press is not the popover's */
+  const picking = () => box.current?.querySelector('[data-picking]') != null;
   useEffect(() => {
     onClose.current = p.onClose;
   });
@@ -149,6 +166,7 @@ export function PopoverShell(
           { left: a.left, top: a.top, width: a.width, height: a.height },
           { width: b.offsetWidth, height: b.offsetHeight },
           { width: window.innerWidth, height: window.innerHeight },
+          'above',
         ),
       );
     };
@@ -165,7 +183,7 @@ export function PopoverShell(
   useEffect(() => {
     const down = (e: globalThis.PointerEvent) => {
       const t = e.target as Node;
-      if (box.current?.contains(t) || p.anchor.current?.contains(t)) return;
+      if (box.current?.contains(t) || p.anchor.current?.contains(t) || picking()) return;
       onClose.current(false);
     };
     document.addEventListener('pointerdown', down, true);
@@ -173,7 +191,8 @@ export function PopoverShell(
   }, [p.anchor]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && picking()) e.stopPropagation();
+    else if (e.key === 'Escape') {
       e.stopPropagation();
       p.onClose(true);
     }
@@ -197,8 +216,6 @@ export function PopoverShell(
   );
 }
 
-const KEY_STEP = 0.01;
-
 function Plane(p: ColorInputProps) {
   const c = p.value;
   const pick = usePickDrag((x, y, r, snap) => {
@@ -217,16 +234,10 @@ function Plane(p: ColorInputProps) {
       style={{ backgroundColor: hue }}
       {...pick.handlers}
       onKeyDown={(e) => {
-        const d = (e.shiftKey ? 10 : 1) * KEY_STEP;
-        const k: Record<string, Partial<Hsva>> = {
-          ArrowLeft: { s: Math.max(0, c.s - d) },
-          ArrowRight: { s: Math.min(1, c.s + d) },
-          ArrowUp: { v: Math.min(1, c.v + d) },
-          ArrowDown: { v: Math.max(0, c.v - d) },
-        };
-        if (!k[e.key]) return;
+        const n = planeKeyNudge(c, e);
+        if (!n) return;
         e.preventDefault();
-        p.onChange({ ...c, ...k[e.key] });
+        p.onChange(n);
       }}
     >
       <i
@@ -269,15 +280,132 @@ export function PickStrip(p: ColorInputProps & { channel: 'h' | 'a' }) {
       }}
       {...pick.handlers}
       onKeyDown={(e) => {
-        const d = (e.shiftKey ? 10 : 1) * KEY_STEP;
-        const n = e.key === 'ArrowRight' ? d : e.key === 'ArrowLeft' ? -d : 0;
+        const n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!n) return;
         e.preventDefault();
-        p.onChange(withChannel(c, ch, t + n));
+        p.onChange(nudgeChannel(c, ch, n * channelKeyStep(ch, focusStepSize(e))));
       }}
     >
       <i className="vn-color-strip-thumb" style={{ left: `${t * 100}%` }} />
       {pick.snap && <SnapGlyph />}
+    </div>
+  );
+}
+
+/** The H S V A number fields (hue in degrees, the rest in percent), joined like a vector. */
+const NUMBER_SPECS: Record<Channel, NumberSpec> = Object.fromEntries(
+  (['h', 's', 'v', 'a', 'r', 'g', 'b'] as const).map((ch) => [
+    ch,
+    {
+      min: 0,
+      max: channelScale(ch),
+      step: 1,
+      snap: CHANNEL_SNAP[ch] * channelScale(ch),
+      precision: 0,
+      unit: ch === 'h' ? '°' : '%',
+    },
+  ]),
+) as Record<Channel, NumberSpec>;
+
+const NUMBER_POSITIONS: FieldPosition[] = ['start', 'mid', 'mid', 'end'];
+
+/** H S V A as joined number fields: drag, step or type each channel (NumberField's rules). */
+export function ChannelNumbers(p: ColorInputProps) {
+  return (
+    <div
+      className="vn-num-vector vn-color-numbers"
+      role="group"
+      aria-label={`${p.label}: channels`}
+    >
+      {CHANNELS.map((ch, i) => (
+        <NumberField
+          key={ch}
+          label={`${p.label} ${CHANNEL_NAMES[ch]}`}
+          axis={ch.toUpperCase()}
+          position={NUMBER_POSITIONS[i]}
+          spec={NUMBER_SPECS[ch]}
+          value={channelNumber(p.value, ch)}
+          onChange={(n) => p.onChange(withChannelNumber(p.value, ch, n))}
+          disabled={p.disabled}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** How long after the eyedropper closes its Escape / press is still ignored by the popover. */
+const DROPPER_SETTLE_MS = 150;
+
+type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
+const eyeDropper = (): EyeDropperCtor | undefined =>
+  typeof window === 'undefined'
+    ? undefined
+    : (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+
+/**
+ * The popover's head row: the colour it opened with (press = back to it) next to the current one,
+ * each with a thin opaque bar below, and an eyedropper button when the browser has `EyeDropper`
+ * (the sample replaces the colour and keeps its alpha; Escape in the eyedropper changes nothing and
+ * does not close the popover).
+ */
+export function PopoverHead(p: ColorInputProps & { opened: Hsva }) {
+  const Dropper = eyeDropper();
+  const [picking, setPicking] = useState(false);
+  const cell = (c: Hsva) => ({
+    backgroundImage: `linear-gradient(${formatHex(c)}, ${formatHex(c)}), var(--vn-color-checker)`,
+  });
+  const bar = (c: Hsva) => ({ background: formatOpaqueHex(c) });
+  const back = `${p.label}: back to ${formatHex(p.opened)}`;
+  const pickName = `${p.label}: pick a colour from the screen`;
+  return (
+    <div className="vn-color-head">
+      <div className="vn-color-compare">
+        <button
+          type="button"
+          className="vn-color-compare-old"
+          aria-label={back}
+          title={back}
+          disabled={p.disabled}
+          style={cell(p.opened)}
+          onClick={() => p.onChange(p.opened)}
+        >
+          <i style={bar(p.opened)} />
+        </button>
+        <div
+          className="vn-color-compare-new"
+          role="img"
+          aria-label={`${p.label}: ${formatHex(p.value)}`}
+          style={cell(p.value)}
+        >
+          <i style={bar(p.value)} />
+        </div>
+      </div>
+      {Dropper && (
+        <button
+          type="button"
+          className="vn-color-dropper"
+          aria-label={pickName}
+          title={pickName}
+          disabled={p.disabled}
+          data-picking={picking || undefined}
+          onClick={() => {
+            setPicking(true);
+            new Dropper()
+              .open()
+              .then((r) => p.onChange(withSample(p.value, r.sRGBHex)))
+              .catch(() => {
+                // cancelled (Escape) or refused: the colour stays as it was
+              })
+              // the Escape that cancelled it may arrive after the promise settles
+              .finally(() => setTimeout(() => setPicking(false), DROPPER_SETTLE_MS));
+          }}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M10.2 2.6l3.2 3.2-1.4 1.4-.7-.7-5.6 5.6H3.5v-2.2l5.6-5.6-.7-.7z" />
+            <path d="M11.4 1.4a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3l-1.2 1.2-3.2-3.2z" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }

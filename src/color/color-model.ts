@@ -1,10 +1,11 @@
 /**
  * The pure part of the colour inputs (ColorPopover, ColorDragField, ColorStrips,
- * ColorStripsPopover, ColorWheel, ColorDisc). The shared value is HSV + alpha, so the hue survives a grey or black (a hex
+ * ColorStripsPopover, ColorWheel, ColorDisc, ColorTriangle). The shared value is HSV + alpha, so the hue survives a grey or black (a hex
  * does not carry it). Drags use the same continuous speed rule as NumberField (`speedExp`
  * in drag-speed.ts): `exp` here is that log10 of the speed.
  */
-import type { Rect, Point } from '../geometry';
+import type { Rect, Point, Size } from '../geometry';
+import { focusStepSize, type KeyLike } from '../drag-modifiers';
 export type { Rect, Size, Point } from '../geometry';
 
 /** Hue in degrees 0..360, the rest 0..1. */
@@ -113,6 +114,107 @@ export function hsvaFromRgba(rgba: Rgba, prev?: Hsva): Hsva {
   return c;
 }
 
+// ---------- typed and pasted text ----------
+
+/** HSL (h 0..360, the rest 0..1) as HSV. */
+export function hslToHsv(h: number, s: number, l: number): { h: number; s: number; v: number } {
+  const v = l + s * Math.min(l, 1 - l);
+  return { h: wrapHue(h), s: v === 0 ? 0 : 2 * (1 - l / v), v };
+}
+
+/** A CSS number, or a percentage of `pctOf` (an rgb channel: 255 = 100%). */
+function cssNumber(text: string, pctOf: number): number | null {
+  const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%?)$/i.exec(text);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return m[2] ? (n / 100) * pctOf : n;
+}
+
+/** A CSS hue: degrees, or with deg / grad / rad / turn. */
+function cssHue(text: string): number | null {
+  const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(deg|grad|rad|turn)?$/i.exec(text);
+  if (!m) return null;
+  const n = Number(m[1]);
+  const unit = (m[2] ?? 'deg').toLowerCase();
+  return unit === 'turn'
+    ? n * 360
+    : unit === 'rad'
+      ? (n * 180) / Math.PI
+      : unit === 'grad'
+        ? n * 0.9
+        : n;
+}
+
+/** The arguments of `name(...)`: comma separated, or space separated with an optional `/ alpha`. */
+function cssArgs(text: string): { name: string; args: string[] } | null {
+  const m = /^([a-z]+)\(\s*([^()]*?)\s*\)$/i.exec(text.trim());
+  if (!m) return null;
+  const body = m[2]!;
+  const args = body.includes(',')
+    ? body.split(',').map((x) => x.trim())
+    : body
+        .replace('/', ' / ')
+        .split(/\s+/)
+        .filter((x) => x !== '' && x !== '/');
+  // space separated: a 4th value only after `/`
+  if (!body.includes(',') && body.includes('/') !== (args.length === 4)) return null;
+  return { name: m[1]!.toLowerCase(), args };
+}
+
+/**
+ * A typed or pasted colour as HSVA, or null: hex (`#rgb`, `#rrggbbaa`, with or without `#`),
+ * `rgb()` / `rgba()` (0..255 or %) and `hsl()` / `hsla()`, comma or space separated, alpha as
+ * 0..1 or %. A grey keeps `prev`'s hue, black its hue and saturation (see hsvaFromHex).
+ */
+export function parseColor(text: string, prev?: Hsva): Hsva | null {
+  const hex = hsvaFromHex(text, prev);
+  if (hex) return hex;
+  const f = cssArgs(text);
+  if (!f || (f.args.length !== 3 && f.args.length !== 4)) return null;
+  const a = f.args.length === 4 ? cssNumber(f.args[3]!, 1) : 1;
+  if (a === null) return null;
+  if (f.name === 'rgb' || f.name === 'rgba') {
+    const [r, g, b] = f.args.slice(0, 3).map((x) => cssNumber(x, 255));
+    if (r == null || g == null || b == null) return null;
+    return hsvaFromRgba(
+      { r: clamp01(r / 255), g: clamp01(g / 255), b: clamp01(b / 255), a: clamp01(a) },
+      prev,
+    );
+  }
+  if (f.name === 'hsl' || f.name === 'hsla') {
+    const h = cssHue(f.args[0]!);
+    const s = cssNumber(f.args[1]!, 1);
+    const l = cssNumber(f.args[2]!, 1);
+    if (h === null || s === null || l === null) return null;
+    // hsl() carries its hue even for a grey, so it is kept as typed
+    return { ...hslToHsv(h, clamp01(s), clamp01(l)), a: clamp01(a) };
+  }
+  return null;
+}
+
+/** A typed or pasted colour as an opaque `#rrggbb` (alpha dropped), or null (ColorField). */
+export function parseOpaqueColor(text: string): string | null {
+  const c = parseColor(text);
+  return c ? formatOpaqueHex(c) : null;
+}
+
+/** An eyedropper's sample (`#rrggbb`) applied to `c`: the sampled colour, `c`'s alpha. */
+export function withSample(c: Hsva, hex: string): Hsva {
+  const s = hsvaFromHex(hex, c);
+  return s ? { ...s, a: c.a } : c;
+}
+
+// ---------- channels as numbers (the popover's H S V A fields) ----------
+
+/** Hue in degrees, the others in percent. */
+export const channelScale = (ch: Channel): number => (ch === 'h' ? 360 : 100);
+/** A channel in the unit of its number field (hue 0..360, the rest 0..100). */
+export const channelNumber = (c: Hsva, ch: Channel): number =>
+  channelValue(c, ch) * channelScale(ch);
+/** The colour with one channel set from its number field's unit. */
+export const withChannelNumber = (c: Hsva, ch: Channel, n: number): Hsva =>
+  withChannel(c, ch, n / channelScale(ch));
+
 /** A channel as 0..1 (hue / 360). */
 export function channelValue(c: Hsva, ch: Channel): number {
   if (ch === 'h') return c.h / 360;
@@ -159,6 +261,27 @@ export function nudgeChannel(c: Hsva, ch: Channel, d: number): Hsva {
 /** A focused ← → on a channel 0.01, Shift = the Q interval, Alt = 0.001. */
 export function channelKeyStep(ch: Channel, size: 'step' | 'snap' | 'fine'): number {
   return size === 'snap' ? CHANNEL_SNAP[ch] : size === 'fine' ? 0.001 : 0.01;
+}
+
+/**
+ * A focused arrow key on a two-channel area: ← → change `x`, ↑ ↓ change `y` (the plane: s / v; the
+ * disc: h / s), by the shared step (Shift = the snap interval, Alt = fine). Null for other keys.
+ */
+export function planeKeyNudge(
+  c: Hsva,
+  e: Pick<KeyLike, 'key' | 'shiftKey' | 'altKey' | 'metaKey' | 'ctrlKey'>,
+  x: Channel = 's',
+  y: Channel = 'v',
+): Hsva | null {
+  const dir: Record<string, [Channel, 1 | -1]> = {
+    ArrowLeft: [x, -1],
+    ArrowRight: [x, 1],
+    ArrowUp: [y, 1],
+    ArrowDown: [y, -1],
+  };
+  const k = dir[e.key];
+  if (!k) return null;
+  return nudgeChannel(c, k[0], k[1] * channelKeyStep(k[0], focusStepSize(e)));
 }
 
 /** Which channel band of a box `height` px tall lies under `y` (px from its top; top = H). */
@@ -275,4 +398,173 @@ export function discPoint(h: number, s: number): Point {
   const rad = (((h % 360) + 360) % 360) * (Math.PI / 180);
   const d = clamp01(s) * 0.5;
   return { x: 0.5 + Math.sin(rad) * d, y: 0.5 - Math.cos(rad) * d };
+}
+
+// ---------- the wheel shown while pressing ColorDragField ----------
+// A hue disc (angle = hue, centre to edge = saturation, drawn at the current brightness) centred on
+// the field's swatch while it is pressed: a needle from the centre past the rim points at the hue,
+// a dot on it sits at the saturation, and the swatch stays in the middle.
+
+/** The pressed wheel's diameter (px). */
+export const DRAG_WHEEL_SIZE = 132;
+/** The needle's outer end, as a fraction of the box side from the centre (the rim is 0.5). */
+export const DRAG_WHEEL_NEEDLE = 0.58;
+const DRAG_WHEEL_MARGIN = 8;
+
+/** The wheel's box: centred on `center` (the swatch's centre), moved inside the viewport. */
+export function placeDragWheel(
+  center: Point,
+  view: Size,
+  size = DRAG_WHEEL_SIZE,
+): { left: number; top: number; size: number } {
+  const fit = (c: number, extent: number) => {
+    const max = extent - DRAG_WHEEL_MARGIN - size;
+    return Math.max(DRAG_WHEEL_MARGIN, Math.min(max, c - size / 2));
+  };
+  return { left: fit(center.x, view.width), top: fit(center.y, view.height), size };
+}
+
+/** The needle's outer end for `hue`, as fractions (0..1) of the box (the inner end is 0.5, 0.5). */
+export function dragWheelNeedle(hue: number): Point {
+  const rad = (((hue % 360) + 360) % 360) * (Math.PI / 180);
+  return { x: 0.5 + Math.sin(rad) * DRAG_WHEEL_NEEDLE, y: 0.5 - Math.cos(rad) * DRAG_WHEEL_NEEDLE };
+}
+
+/** Pointer moves closer than this to the wheel's centre (px) do not turn the hue (the angle jumps). */
+export const DRAG_WHEEL_DEAD_PX = 8;
+
+/** The direction from `centre` to `p` in degrees: 0 at the top, clockwise. */
+const angleAround = (centre: Point, p: Point): number =>
+  (Math.atan2(p.x - centre.x, -(p.y - centre.y)) * 180) / Math.PI;
+
+/**
+ * One pointer move from `prev` to `next` while the pressed wheel is out, at x1 (no speed rule):
+ * hue turns by the angle the pointer turned around the wheel's centre (relative, so the press does
+ * not jump the hue); saturation changes by how far the pointer moved away from / towards the centre,
+ * the wheel's radius = the whole range; any other channel follows the sideways move, the field's
+ * width = the whole channel.
+ */
+export function dragWheelMove(
+  c: Hsva,
+  ch: Channel,
+  prev: Point,
+  next: Point,
+  wheel: { left: number; top: number; size: number },
+  fieldWidthPx: number,
+): Hsva {
+  const centre = { x: wheel.left + wheel.size / 2, y: wheel.top + wheel.size / 2 };
+  if (ch === 'h') {
+    const near = (p: Point) => Math.hypot(p.x - centre.x, p.y - centre.y) < DRAG_WHEEL_DEAD_PX;
+    if (near(prev) || near(next)) return c;
+    const d = angleAround(centre, next) - angleAround(centre, prev);
+    return { ...c, h: wrapHue(c.h + (((d + 540) % 360) - 180)) };
+  }
+  if (ch === 's') {
+    const r = (p: Point) => Math.hypot(p.x - centre.x, p.y - centre.y);
+    return withChannel(c, 's', c.s + (r(next) - r(prev)) / Math.max(1, wheel.size / 2));
+  }
+  return channelDrag(c, ch, next.x - prev.x, 0, fieldWidthPx);
+}
+
+// ---------- hue triangle (ColorTriangle) ----------
+// The hue ring of ColorWheel around a triangle whose corners are the pure hue, white and black:
+// every colour of one hue is a mix of those three (the slice of the RGB cube through the grey axis
+// and the hue), so the triangle has no edge where many points are the same colour (the square's
+// black bottom edge). The pure corner points at the hue on the ring; white is 120° clockwise from
+// it, black 240°. In the mix (weights p, w, k): v = p + w, s = p / v.
+
+/** The triangle's corners lie on this circle (a fraction of the box side; the ring starts at 0.4). */
+export const TRIANGLE_RADIUS = 0.38;
+
+export type TriangleCorners = { hue: Point; white: Point; black: Point };
+
+const cornerAt = (deg: number): Point => {
+  const rad = (deg * Math.PI) / 180;
+  return { x: 0.5 + Math.sin(rad) * TRIANGLE_RADIUS, y: 0.5 - Math.cos(rad) * TRIANGLE_RADIUS };
+};
+
+/** The corners for `hue`, as fractions (0..1) of the box. */
+export const triangleCorners = (hue: number): TriangleCorners => ({
+  hue: cornerAt(hue),
+  white: cornerAt(hue + 120),
+  black: cornerAt(hue + 240),
+});
+
+/** The point of s / v in the triangle for `hue`, as fractions (0..1) of the box. */
+export function trianglePoint(h: number, s: number, v: number): Point {
+  const t = triangleCorners(h);
+  const p = clamp01(s) * clamp01(v);
+  const w = clamp01(v) - p;
+  const k = 1 - p - w;
+  return {
+    x: p * t.hue.x + w * t.white.x + k * t.black.x,
+    y: p * t.hue.y + w * t.white.y + k * t.black.y,
+  };
+}
+
+/** The weights of the corners at `q` (they sum to 1; one is negative outside the triangle). */
+function triangleWeights(t: TriangleCorners, q: Point): { p: number; w: number; k: number } {
+  const { hue: a, white: b, black: c } = t;
+  const det = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+  const p = ((b.y - c.y) * (q.x - c.x) + (c.x - b.x) * (q.y - c.y)) / det;
+  const w = ((c.y - a.y) * (q.x - c.x) + (a.x - c.x) * (q.y - c.y)) / det;
+  return { p, w, k: 1 - p - w };
+}
+
+/** The nearest point to `q` on the segment a..b. */
+function nearestOnSegment(a: Point, b: Point, q: Point): Point {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const t = clamp01(((q.x - a.x) * dx + (q.y - a.y) * dy) / (dx * dx + dy * dy));
+  return { x: a.x + t * dx, y: a.y + t * dy };
+}
+
+/** Whether a press at the pointer is on the triangle (or within `slack` of it, box fractions). */
+export function triangleContains(
+  x: number,
+  y: number,
+  r: Rect,
+  hue: number,
+  slack = 0.02,
+): boolean {
+  const q = { x: (x - r.left) / Math.max(1, r.width), y: (y - r.top) / Math.max(1, r.height) };
+  const t = triangleCorners(hue);
+  const { p, w, k } = triangleWeights(t, q);
+  if (p >= 0 && w >= 0 && k >= 0) return true;
+  const edges: [Point, Point][] = [
+    [t.hue, t.white],
+    [t.white, t.black],
+    [t.black, t.hue],
+  ];
+  return edges.some(([a, b]) => {
+    const n = nearestOnSegment(a, b, q);
+    return Math.hypot(n.x - q.x, n.y - q.y) <= slack;
+  });
+}
+
+/**
+ * Saturation / value under the pointer in the triangle for `prev.h`; outside it the nearest point
+ * of the triangle. At black (v = 0) the saturation stays `prev.s`.
+ */
+export function triangleAt(x: number, y: number, r: Rect, prev: Hsva): { s: number; v: number } {
+  const q0 = { x: (x - r.left) / Math.max(1, r.width), y: (y - r.top) / Math.max(1, r.height) };
+  const t = triangleCorners(prev.h);
+  let q = q0;
+  const first = triangleWeights(t, q0);
+  if (first.p < 0 || first.w < 0 || first.k < 0) {
+    const edges: [Point, Point][] = [
+      [t.hue, t.white],
+      [t.white, t.black],
+      [t.black, t.hue],
+    ];
+    const near = edges.map(([a, b]) => nearestOnSegment(a, b, q0));
+    q = near.reduce((best, n) =>
+      Math.hypot(n.x - q0.x, n.y - q0.y) < Math.hypot(best.x - q0.x, best.y - q0.y) ? n : best,
+    );
+  }
+  const wt = triangleWeights(t, q);
+  const p = Math.max(0, wt.p);
+  const w = Math.max(0, wt.w);
+  const v = clamp01(p + w);
+  return { s: v < 1e-6 ? prev.s : clamp01(p / v), v };
 }

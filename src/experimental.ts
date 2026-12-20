@@ -7,5 +7,6 @@ export { ColorStrips } from './color/ColorStrips';
 export { ColorStripsPopover } from './color/ColorStripsPopover';
 export { ColorWheel } from './color/ColorWheel';
 export { ColorDisc } from './color/ColorDisc';
+export { ColorTriangle } from './color/ColorTriangle';
 export { TimecodeClock } from './time/Time';
 export { Segmented, type SegmentedItem, type SegmentedProps } from './parts/Segmented';

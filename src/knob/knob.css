@@ -114,7 +114,6 @@
   font-size: 10px;
   font-variant-numeric: tabular-nums;
   opacity: 0;
-  transition: opacity 140ms;
   pointer-events: none;
 }
 .vn-knob:is(:hover, :focus-within, [data-dragging]):not(
@@ -346,9 +345,9 @@
   stroke-width: 3;
 }
 
-/* mode `zoom`: the knob enlarged a little in place on hover. A fixed overlay in the body (portaled),
-   scaling from the knob's size around its centre; while open it is the hit area (drag, wheel,
-   double-click), and while it scales back down the pointer goes through to the knob. */
+/* mode `zoom`: the knob enlarged a little in place on hover, shown and hidden at once. A fixed
+   overlay in the body (portaled), centred on the knob; while open it is the hit area (drag, wheel,
+   double-click). */
 .vn-knob-zoom {
   position: fixed;
   z-index: 60;
@@ -356,10 +355,8 @@
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
-  animation: vn-knob-zoom-in var(--vn-knob-zoom-ms) ease-out both;
 }
-/* F: while the large arc is out (opening, open or closing), the knob's own arc hides: the arc
-   reads as growing out of the knob and back */
+/* F: while the large arc is out, the knob's own arc hides: the arc reads as the knob's, enlarged */
 .vn-knob[data-ring] .vn-knob-knob :is(.vn-knob-track, .vn-knob-value) {
   visibility: hidden;
 }
@@ -375,10 +372,6 @@
 }
 .vn-knob-zoom[data-ring] .vn-knob-dial line {
   stroke-width: 2;
-}
-.vn-knob-zoom[data-closing] {
-  pointer-events: none;
-  animation: vn-knob-zoom-out var(--vn-knob-zoom-ms) ease-in both;
 }
 .vn-knob-zoom svg {
   display: block;
@@ -427,26 +420,4 @@
 }
 .vn-knob-zoom[data-num-side='left'] .vn-knob-zoom-num {
   right: calc(100% + 4px);
-}
-@keyframes vn-knob-zoom-in {
-  from {
-    transform: scale(var(--vn-knob-zoom-from));
-  }
-  to {
-    transform: scale(1);
-  }
-}
-@keyframes vn-knob-zoom-out {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(var(--vn-knob-zoom-from));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vn-knob-zoom,
-  .vn-knob-zoom[data-closing] {
-    animation: none;
-  }
 }

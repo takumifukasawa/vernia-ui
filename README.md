@@ -57,7 +57,7 @@ styles.
 | Import                      | What                                                                                                                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vernia-ui`                 | `NumberField`, `ColorField`, `ColorPopover`, `Switch`, `Checkbox`, `ToggleButton`, `Timecode`, `FramesField`, `Knob`, their pure models, the theme and the drag helpers |
-| `vernia-ui/experimental`    | `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `TimecodeClock`, `Segmented` (may change or go away)                                  |
+| `vernia-ui/experimental`    | `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `ColorTriangle`, `TimecodeClock`, `Segmented` (may change or go away)                 |
 | `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                        |
 | `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                 |
 
@@ -89,13 +89,19 @@ A click without moving also types. On a ranged field a press away from the value
 
 ### ColorField, ColorPopover
 
-| Where                         | Keys                                                         |
-| ----------------------------- | ------------------------------------------------------------ |
-| hex text                      | Enter / blur commits, Escape reverts                         |
-| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: ×10)                  |
-| popover strips (hue, alpha)   | ← → (Shift: ×10)                                             |
-| while dragging in the popover | Ctrl x10 / Alt x0.1 (the handle leaves the pointer); Q snaps |
-| popover                       | Escape closes and restores the colour it opened with         |
+`ColorPopover` is the first candidate of the colour inputs. Its popover holds the colour it opened
+with next to the current one (press the left half to go back to it), an eyedropper where the browser
+has `EyeDropper` (the sample keeps the alpha), the plane, the hue and opacity strips, H S V A number
+fields (`NumberField`: drag, step or type) and the recent colours. The hex text also takes a pasted
+`rgb()` / `rgba()` / `hsl()` / `hsla()` and shows it as hex once committed (`parseColor`).
+
+| Where                         | Keys                                                                 |
+| ----------------------------- | -------------------------------------------------------------------- |
+| hex text                      | Enter / blur commits, Escape reverts                                 |
+| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: the snap interval, Alt: x0.1) |
+| popover strips (hue, alpha)   | ← → (Shift: the snap interval, Alt: x0.1)                            |
+| while dragging in the popover | Ctrl x10 / Alt x0.1 (the handle leaves the pointer); Q snaps         |
+| popover                       | Escape closes and restores the colour it opened with                 |
 
 ### Switch, Checkbox, ToggleButton
 

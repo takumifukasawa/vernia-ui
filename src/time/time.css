@@ -61,9 +61,6 @@
 }
 .vn-time-seg {
   border-radius: 2px;
-  transition:
-    background 140ms,
-    opacity 140ms;
 }
 .vn-time:not([data-dragging], [data-field-state='disabled']) .vn-time-seg:hover {
   background: var(--vn-control-hover);
@@ -190,7 +187,6 @@
   font-variant-numeric: tabular-nums;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms;
 }
 .vn-frames:is(:hover, :focus-within) .vn-frames-smpte {
   opacity: 1;

@@ -38,7 +38,7 @@ export const KNOB_KIND = defineKind<number>({
     {
       id: 'F',
       name: 'Large arc (first candidate, experimental)',
-      note: 'Press: the arc grows out around the knob, in place. Drag up / down for the value, right / left for a larger / smaller step (the ticks between show it); release shrinks it back.',
+      note: 'Press: the arc shows large around the knob, in place. Drag up / down for the value, right / left for a larger / smaller step (the ticks between show it); release hides it.',
       Component: knobVariant('ring'),
     },
     {
@@ -62,7 +62,7 @@ export const KNOB_KIND = defineKind<number>({
     {
       id: 'D',
       name: 'Enlarged in place (experimental)',
-      note: 'Hover: the knob scales up a little where it is, the number under it (no fader, no gauge). Drag up / down on it at that size; moving off shrinks it back.',
+      note: 'Hover: the knob shows a little larger where it is, the number under it (no fader, no gauge). Drag up / down on it at that size; moving off hides it.',
       Component: knobVariant('zoom'),
     },
     {

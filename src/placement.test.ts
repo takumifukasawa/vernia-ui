@@ -12,6 +12,12 @@ describe('popover placement', () => {
     const anchor = { left: 100, top: 500, width: 18, height: 18 };
     expect(placePopover(anchor, size, view)).toEqual({ left: 100, top: 276 });
   });
+  it('prefer above: opens above, and below when it does not fit above but fits below', () => {
+    const mid = { left: 100, top: 300, width: 18, height: 18 };
+    expect(placePopover(mid, size, view, 'above')).toEqual({ left: 100, top: 300 - 4 - 220 });
+    const high = { left: 100, top: 100, width: 18, height: 18 };
+    expect(placePopover(high, size, view, 'above')).toEqual({ left: 100, top: 122 });
+  });
   it('stays inside the viewport on every side', () => {
     const right = placePopover({ left: 780, top: 10, width: 18, height: 18 }, size, view);
     expect(right.left).toBe(800 - 200 - 8);
