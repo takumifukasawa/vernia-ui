@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it } from 'vitest';
+import { dragX, key, lifecycleLog, mount, type Mounted } from '../test-dom';
+import { VectorField } from './VectorField';
+
+let m: Mounted | null = null;
+afterEach(() => {
+  m?.unmount();
+  m = null;
+});
+
+it('one NumberField per component, named label + axis; a key on Y gives the new vector', () => {
+  const got: [number[], number][] = [];
+  m = mount(
+    <VectorField
+      label="Position"
+      value={[0, 1, 2]}
+      spec={{ step: 1, snap: 1, precision: 0 }}
+      onChange={(next, i) => got.push([next, i])}
+    />,
+  );
+  const group = m.host.querySelector('[role="group"]')!;
+  expect(group.getAttribute('aria-label')).toBe('Position');
+  const fields = [...m.host.querySelectorAll('[role="spinbutton"]')];
+  expect(fields.map((f) => f.getAttribute('aria-label'))).toEqual([
+    'Position X',
+    'Position Y',
+    'Position Z',
+  ]);
+  key(fields[1]!, 'ArrowUp');
+  expect(got).toEqual([[[0, 2, 2], 1]]);
+});
+
+it('a drag on Z: start, changes of the whole vector, one end (commit)', () => {
+  const l = lifecycleLog<string>();
+  let v = [0, 0, 10];
+  const node = () => (
+    <VectorField
+      label="Position"
+      value={v}
+      spec={{ step: 1, snap: 1, precision: 0 }}
+      onChange={(next, i) => {
+        l.onChange(`${i}:${next.join(',')}`);
+        v = next;
+        m!.render(node());
+      }}
+      onDragStart={l.onDragStart}
+      onDragEnd={l.onDragEnd}
+    />
+  );
+  m = mount(node());
+  const z = m.host.querySelectorAll('[role="spinbutton"]')[2]!;
+  dragX(z, 50, [55, 60, 70]);
+  expect(l.log[0]).toBe('start');
+  expect(l.log.at(-1)).toBe('end commit');
+  const changes = l.log.slice(1, -1);
+  expect(changes.length).toBeGreaterThan(0);
+  expect(changes.every((s) => /^change 2:0,0,\d+$/.test(s))).toBe(true);
+});

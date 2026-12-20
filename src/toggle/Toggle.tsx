@@ -78,7 +78,10 @@ type Press = {
 
 const KEY_TIP = 'T Y 1 P on, F N 0 M off';
 
-function useToggleGesture(p: ToggleProps, swipe: boolean) {
+/** `mixed`: a Checkbox that is neither on nor off; every gesture leaves it with the state it sets */
+function useToggleGesture(p: ToggleProps, swipe: boolean, mixed = false) {
+  /** the value a gesture compares with: none while mixed, so any state it sets is a change */
+  const shown: boolean | null = mixed ? null : p.value;
   const press = useRef<Press | null>(null);
   /** the knob's place while a swipe moves it (0..1), else null (it sits at the value's end) */
   const [knob, setKnob] = useState<number | null>(null);
@@ -119,7 +122,8 @@ function useToggleGesture(p: ToggleProps, swipe: boolean) {
           id: e.pointerId,
           x0: e.clientX,
           y0: e.clientY,
-          start: p.value,
+          // mixed counts as off: a click turns it on
+          start: mixed ? false : p.value,
           top: r.top,
           bottom: r.bottom,
           travel: r.width - r.height,
@@ -139,7 +143,8 @@ function useToggleGesture(p: ToggleProps, swipe: boolean) {
           life.start();
           const s = swipeState(dx, SCRUB_THRESHOLD_PX);
           const now = s ?? pr.start;
-          if (now !== p.value) p.onChange(now);
+          // under the threshold a mixed box stays mixed (the release may still be a click)
+          if (now !== shown && (s !== null || !mixed)) p.onChange(now);
           setKnob(knobPos(pr.start, dx, pr.travel));
           // the swipe left its row: it goes on as a stroke with the state it set
           if (e.clientY < pr.top || e.clientY > pr.bottom) beginStroke(pr, now);
@@ -156,14 +161,14 @@ function useToggleGesture(p: ToggleProps, swipe: boolean) {
       onLostPointerCapture: (e: PointerEvent<HTMLElement>) => finish(e),
       onClick(e: MouseEvent<HTMLElement>) {
         // pointer presses are handled above; a click from Space / Enter has detail 0
-        if (e.detail === 0 && !p.disabled) p.onChange(!p.value);
+        if (e.detail === 0 && !p.disabled) p.onChange(mixed || !p.value);
       },
       onKeyDown(e: KeyboardEvent<HTMLElement>) {
         if (p.disabled || e.metaKey || e.ctrlKey || e.altKey) return;
         const k = checkboxKey(e);
         if (k === null) return;
         e.preventDefault();
-        if (k !== p.value) p.onChange(k);
+        if (k !== shown) p.onChange(k);
       },
     },
   };
@@ -250,13 +255,15 @@ function useKnobMotion(
 function ToggleBox({
   p,
   look,
+  mixed = false,
   children,
 }: {
   p: ToggleProps;
   look: ToggleLook;
+  mixed?: boolean;
   children?: (knob: number | null) => ReactNode;
 }) {
-  const g = useToggleGesture(p, look !== 'button');
+  const g = useToggleGesture(p, look !== 'button', mixed);
   const track = useRef<HTMLButtonElement>(null);
   useKnobMotion(track, p.value, g.knob, p.disabled);
   const role = look === 'switch' ? 'switch' : look === 'checkbox' ? 'checkbox' : undefined;
@@ -272,7 +279,7 @@ function ToggleBox({
         className={`vn-toggle vn-toggle-${look} vn-field`}
         {...fieldStateAttrs(p)}
         role={role}
-        aria-checked={role ? p.value : undefined}
+        aria-checked={role ? (mixed ? 'mixed' : p.value) : undefined}
         aria-pressed={role ? undefined : p.value}
         aria-label={p.label}
         title={
@@ -283,7 +290,8 @@ function ToggleBox({
               : `${p.label}: click, or drag right = on / left = off (${KEY_TIP})`
         }
         disabled={p.disabled}
-        data-on={p.value || undefined}
+        data-on={(p.value && !mixed) || undefined}
+        data-mixed={mixed || undefined}
         data-dragging={g.knob !== null || undefined}
         style={style}
         {...g.handlers}
@@ -303,15 +311,28 @@ export function Switch(p: ToggleProps) {
   );
 }
 
-/** B: a checkbox, a filled square with a check when on. */
-export function Checkbox(p: ToggleProps) {
+export type CheckboxProps = ToggleProps & {
+  /** Neither on nor off (`aria-checked="mixed"`, a filled square with a dash), e.g. a group whose
+   * rows differ. `value` is ignored while it is set; a click, Space / Enter turns it on, a swipe
+   * or a letter key sets the state it names. */
+  mixed?: boolean;
+};
+
+/** B: a checkbox, a filled square with a check when on and a dash when mixed. */
+export function Checkbox({ mixed = false, ...p }: CheckboxProps) {
   return (
-    <ToggleBox p={p} look="checkbox">
-      {() => (
-        <svg className="vn-toggle-check" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M2.5 6.2 5 8.6 9.6 3.6" />
-        </svg>
-      )}
+    <ToggleBox p={p} look="checkbox" mixed={mixed}>
+      {() =>
+        mixed ? (
+          <svg className="vn-toggle-check" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M3 6h6" />
+          </svg>
+        ) : (
+          <svg className="vn-toggle-check" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2.5 6.2 5 8.6 9.6 3.6" />
+          </svg>
+        )
+      }
     </ToggleBox>
   );
 }

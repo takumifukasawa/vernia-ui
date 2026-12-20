@@ -11,6 +11,7 @@ import { composeHash, routeFromHash, type Route } from './guidelines/route';
 import { InputsLabPage } from './inputs/InputsLabPage';
 import { LookBar, useLook } from './look/LookBar';
 import { lookToHash } from './look/look';
+import { BasicsPage } from './pages/BasicsPage';
 import { NumberFieldPage } from './pages/NumberFieldPage';
 
 /** the page and heading option in the hash; a typed or pasted hash switches the page */
@@ -56,6 +57,9 @@ export function App() {
         <nav>
           <a href="#number" onClick={jump}>
             NumberField
+          </a>
+          <a href="#basics" onClick={jump}>
+            Basics
           </a>
           <a href="#inputs" onClick={jump}>
             Inputs lab
@@ -105,6 +109,10 @@ function LabSections() {
             </li>
           </ul>
         </div>
+      </section>
+      <section id="basics" className="lab-section" aria-labelledby="lab-basics-h">
+        <h2 id="lab-basics-h">Basics</h2>
+        <BasicsPage />
       </section>
       <section id="inputs" className="lab-section" aria-labelledby="lab-inputs-h">
         <h2 id="lab-inputs-h">Inputs lab</h2>

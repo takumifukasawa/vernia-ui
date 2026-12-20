@@ -11,6 +11,7 @@
 | 0005 | [ColorDragField のドラッグを、押下中に出る色相環を回す操作にする](0005-color-drag-wheel-turn.md)                                      | 採用（試行中） | 2026-12-17 |
 | 0006 | [入力の部品から CSS のトランジションとアニメーションを外す](0006-no-css-animation.md)                                                 | 採用           | 2026-12-17 |
 | 0007 | [ドラッグの開始と終了を onDragStart / onDragEnd で持ち主に知らせる](0007-drag-lifecycle-callbacks.md)                                 | 採用           | 2026-12-20 |
+| 0008 | [値の入力だけでなく、ボタンや文字入力などの基本部品も vernia-ui に置く](0008-basic-parts-beyond-inputs.md)                            | 採用           | 2026-12-20 |
 
 ## テンプレート
 

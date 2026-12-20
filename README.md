@@ -51,12 +51,12 @@ styles.
 
 ### Entries
 
-| Import                      | What                                                                                                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vernia-ui`                 | `NumberField`, `ColorField`, `ColorPopover`, `Switch`, `Checkbox`, `ToggleButton`, `Timecode`, `FramesField`, `Knob`, their pure models, the theme and the drag helpers |
-| `vernia-ui/experimental`    | `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `ColorTriangle`, `TimecodeClock`, `Segmented` (may change or go away)                 |
-| `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                        |
-| `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                 |
+| Import                      | What                                                                                                                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vernia-ui`                 | `NumberField`, `ColorField`, `ColorPopover`, `Switch`, `Checkbox`, `ToggleButton`, `Timecode`, `FramesField`, `Knob`, `Segmented`, their pure models, the theme and the drag helpers                                              |
+| `vernia-ui/experimental`    | `Button`, `IconButton`, `TextField`, `VectorField`, `ColorDragField`, `ColorStrips`, `ColorStripsPopover`, `ColorWheel`, `ColorDisc`, `ColorTriangle`, `TimecodeClock` (may change or go away); `Segmented` is also exported here |
+| `vernia-ui/styles.css`      | every stylesheet                                                                                                                                                                                                                  |
+| `vernia-ui/field-state.css` | only the shared disabled / invalid look                                                                                                                                                                                           |
 
 `Knob`'s modes `absolute`, `zoom`, `ruler` and `ring` are experimental too; `ring` is the first
 candidate for the knob's main mode. The `zoom` overlay is rendered into
@@ -89,7 +89,7 @@ gesture:
   expression, the wheel, double-click reset, the letter keys and Space / Enter on toggles, clicks
   on recent colours.
 
-Inputs: `NumberField`, `ColorPopover` (plane, hue and opacity strips, the H S V A fields),
+Inputs: `NumberField`, `VectorField` (a drag of any one component), `ColorPopover` (plane, hue and opacity strips, the H S V A fields),
 `Switch` / `Checkbox` / `ToggleButton`, `Timecode`, `FramesField`, `Knob`, and the experimental
 colour inputs. `ColorField` has no drag. The hooks `useDragValue` / `usePickDrag` take the same
 callbacks as `lifecycle`.
@@ -147,6 +147,9 @@ vertical drag across a column of toggles sets every row it sweeps to the first o
 A swipe and a stroke are drags (`onDragStart` / `onDragEnd`; a stroke is reported once, by the row
 where it started); a click toggles with `onChange` only.
 
+A Checkbox with `mixed` is neither on nor off (`aria-checked="mixed"`, a dash): a click, Space /
+Enter turn it on; a swipe or a letter key sets the state it names.
+
 ### Timecode, FramesField
 
 | While dragging a Timecode segment | Effect                                               |
@@ -179,6 +182,28 @@ FramesField is a NumberField in whole frames; Q and Shift+↑ snap to one second
 
 In `absolute` mode a press on the open fader starts a drag at once (the value jumps to the pointer
 after `onDragStart`); elsewhere a drag starts after 3 px of travel.
+
+## Basic parts (experimental)
+
+- `Button`: `variant` = `default` | `primary` | `danger` | `ghost` | `link`; `tip` is a longer
+  description (the native tooltip for now, a Tooltip part later with the same prop);
+  `aria-pressed` makes it a toggle. One height, the theme's `controlHeight`; no size prop.
+- `IconButton`: a square button; `label` is its accessible name and tip, the children are the icon
+  (an inline SVG drawn in `currentColor`).
+- `TextField`: a single-line text input with `disabled`, `invalid` and `numeric` (a decimal keypad
+  hint; the value stays text). Spell check and autocomplete are off.
+- `VectorField`: 2 to 4 joined NumberFields (Vector2 / 3 / 4). `value: readonly number[]`,
+  `onChange(next, index)`, `spec` (one for all or one per component), `axes` (default X Y Z W),
+  `snap`, `disabled`, `invalid`, `onDragStart` / `onDragEnd`. Each field is named `label` + its axis.
+
+```tsx
+<VectorField
+  label="Position"
+  value={position}
+  spec={{ step: 0.01, snap: 0.5, precision: 2 }}
+  onChange={(next) => setPosition(next)}
+/>
+```
 
 ## Theme variables
 

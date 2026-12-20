@@ -8,6 +8,7 @@ import { HEADING_OPTIONS } from './guidelines/heading-options';
 import { composeHash } from './guidelines/route';
 import { DEFAULT_LOOK, LOOK_PRESETS, applyPreset, lookCssVars, lookToHash } from './look/look';
 import { InputsLabPage } from './inputs/InputsLabPage';
+import { BasicsPage } from './pages/BasicsPage';
 import { NumberFieldPage } from './pages/NumberFieldPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -50,6 +51,15 @@ describe('playground pages render', () => {
     act(() => root.render(<NumberFieldPage />));
     expect(host.querySelectorAll('[role="spinbutton"]').length).toBeGreaterThan(5);
     expect(host.querySelector('button[aria-pressed]')).not.toBeNull();
+  });
+
+  it('the Basics page renders buttons, text fields, vectors of 2 to 4 and a mixed checkbox', () => {
+    act(() => root.render(<BasicsPage />));
+    expect(host.querySelectorAll('.vn-btn').length).toBeGreaterThan(5);
+    expect(host.querySelectorAll('input.vn-text').length).toBe(3);
+    const groups = [...host.querySelectorAll('.vn-num-vector[role="group"]')];
+    expect(groups.map((g) => g.querySelectorAll('[role="spinbutton"]').length)).toEqual([2, 3, 4]);
+    expect(host.querySelector('[aria-checked="mixed"]')).not.toBeNull();
   });
 
   it('the Inputs lab shows eight working colour variants and their Inspector rows', () => {
