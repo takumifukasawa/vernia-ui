@@ -67,6 +67,8 @@
 - `npm run check`: format check, lint, typecheck, tests. Run it before every commit.
 - `npm run build`: `dist/` (ESM, d.ts, styles.css).
 - `npm run format`: Prettier.
+- Publishing to npm: the user runs `npm publish --auth-type=web` in their own terminal (passkey 2FA;
+  it cannot run from an agent's shell). See `docs/releasing.md`.
 
 ## Layout
 

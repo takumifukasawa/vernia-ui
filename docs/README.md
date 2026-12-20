@@ -18,6 +18,8 @@
 | [roles/](roles/README.md)           | 長期タスクの役割分担（統括 / 実装 / レビュー / 機械検査）                   | 役割の責務を変えた時                           |
 | [rules/](rules/README.md)           | パス限定の規律（サブディレクトリ `AGENTS.md`）の一覧                        | 規律を足した時                                 |
 
+| [releasing.md](releasing.md) | npm への公開手順（パスキーの 2FA、普段のターミナルで publish する） | 公開の手順や認証方式が変わった時 |
+
 <!-- プロジェクト固有の doc はこの下に追加する。例:
 | generated/db-schema.md | スキーマの生成 doc。checks.sh が再生成する | 自動 |
 -->
