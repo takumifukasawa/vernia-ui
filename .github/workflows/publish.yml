@@ -69,6 +69,8 @@ jobs:
       - if: steps.version.outputs.stage == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          # npm logs why the OIDC token exchange failed only at this level.
+          NPM_CONFIG_LOGLEVEL: verbose
         run: |
           case "$VERSION" in
             *-*) npm stage publish --ignore-scripts --tag next ;;
