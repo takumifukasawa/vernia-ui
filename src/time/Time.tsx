@@ -24,6 +24,7 @@ import {
   type HeldKeys,
   type TimeUnit,
   useDragValue,
+  type DragLifecycleProps,
 } from '../core';
 import { Segmented } from '../parts/Segmented';
 import { NumberField } from '../number/NumberField';
@@ -47,13 +48,16 @@ import {
 
 const KEYS = keyNames(detectPlatform());
 
-export type TimeInputProps = FieldStateProps & {
-  label: string;
-  value: TimeValue;
-  onChange: (v: TimeValue) => void;
-  /** compact, inside a row: no frame rate picker under the field */
-  inRow?: boolean;
-};
+/** `onDragStart` / `onDragEnd` (DragLifecycleProps) bracket a drag; typing, keys and the frame
+ * rate picker call only onChange. */
+export type TimeInputProps = FieldStateProps &
+  DragLifecycleProps & {
+    label: string;
+    value: TimeValue;
+    onChange: (v: TimeValue) => void;
+    /** compact, inside a row: no frame rate picker under the field */
+    inRow?: boolean;
+  };
 
 /** The frame rate picker under the field (not in a row): 24 / 30 / 60; the time stays the same. */
 function RatePicker({ p }: { p: TimeInputProps }) {
@@ -157,7 +161,7 @@ export function Timecode(p: TimeInputProps & { clock?: boolean }) {
         setTyping(formatTime(frames, fps, display));
       },
     },
-    { disabled: p.disabled },
+    { disabled: p.disabled, lifecycle: p },
   );
   const dragging = scrub.drag !== null;
   const active = dragging ? picked : null;
@@ -225,10 +229,13 @@ export function Timecode(p: TimeInputProps & { clock?: boolean }) {
         }}
         onKeyDown={(e) => {
           if (p.disabled) return;
-          if (e.key === 'Escape' && scrub.cancel()) {
+          const restore = () => {
             const l = live.current;
             live.current = null;
             if (l) emit(l.start);
+          };
+          if (e.key === 'Escape' && scrub.cancel(restore)) {
+            // cancelled: restored to the value at the press
           } else if (e.key === 'Enter' && !dragging) {
             e.preventDefault();
             setTyping(formatTime(frames, fps, display));
@@ -369,6 +376,8 @@ export function FramesField(p: TimeInputProps) {
           value={frames}
           spec={spec}
           onChange={(v) => p.onChange({ fps, frames: Math.max(0, Math.round(v)) })}
+          onDragStart={p.onDragStart}
+          onDragEnd={p.onDragEnd}
           disabled={p.disabled}
           invalid={p.invalid}
         />

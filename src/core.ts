@@ -1,4 +1,5 @@
 export * from './color';
+export * from './drag-lifecycle';
 export * from './drag-modifiers';
 export * from './drag-speed';
 export * from './field-state';

@@ -50,6 +50,7 @@ import {
   type Channel,
   type ChannelSet,
   type Hsva,
+  sameHsva,
 } from './color-model';
 
 /** ↑ ↓ cycle: the HSVA bands, then R G B (shown as R G B A). */
@@ -128,7 +129,7 @@ export function ColorDragField(p: ColorInputProps) {
         if (!bandAt(e)) setTyping(true);
       },
     },
-    { disabled: p.disabled, scaleKeys: false, anyDirection: true },
+    { disabled: p.disabled, scaleKeys: false, anyDirection: true, lifecycle: p },
   );
 
   if (typing)
@@ -191,9 +192,11 @@ export function ColorDragField(p: ColorInputProps) {
         } else if (e.key === 'Enter') {
           e.preventDefault();
           setTyping(true);
-        } else if (e.key === 'Escape' && scrub.cancel()) {
-          showWheel(null);
-          p.onChange(start.current);
+        } else if (e.key === 'Escape') {
+          scrub.cancel(() => {
+            showWheel(null);
+            if (!sameHsva(p.value, start.current)) p.onChange(start.current);
+          });
         }
       }}
     >

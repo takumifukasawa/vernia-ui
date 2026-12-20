@@ -2,7 +2,9 @@
  * Press / drag / click on a value: a press that moves less than DRAG_THRESHOLD_PX sideways is a
  * click; once it moves, every move reports the sideways step since the last move and the speed
  * (drag-speed.ts: the vertical offset since the press, Control / Alt, Shift). Escape (`cancel`)
- * ends a drag and lets the owner restore its value.
+ * ends a drag and lets the owner restore its value. `lifecycle` (DragLifecycleProps) brackets each drag:
+ * start at the threshold, end on release ('commit'), Escape ('cancel', after the owner's restore),
+ * pointer cancel / lost capture / window blur / unmount ('lost').
  * The keys are read mid-drag (useDragKeys, on window during the drag only): Control (largest step, x100) and Alt (smallest, x0.01)
  * fix the speed (the vertical offset is ignored while held, and the release re-bases the vertical
  * origin to the pointer; unless `scaleKeys: false`), Shift freezes it (Control with
@@ -12,6 +14,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { dragScale, freezeHeld, type HeldKeys } from './drag-modifiers';
 import { newSpeedState, speedAt, type SpeedState } from './drag-speed';
 import { useDragKeys } from './use-drag-keys';
+import { useDragLifecycle, type DragLifecycleProps } from './drag-lifecycle';
 
 /** Sideways travel (px) before a press becomes a drag; less is a click. */
 export const DRAG_THRESHOLD_PX = 3;
@@ -62,6 +65,8 @@ export type DragValueOptions = {
   scaleKeys?: boolean;
   /** The drag starts after the threshold in any direction (default: sideways only). */
   anyDirection?: boolean;
+  /** The owner's onDragStart / onDragEnd. */
+  lifecycle?: DragLifecycleProps;
 };
 
 type Live = DragPress & {
@@ -98,12 +103,18 @@ export function useDragValue(h: DragValueHandlers, opts: DragValueOptions = {}) 
     h.onKeys?.({ snap: f.snap, held });
   });
 
-  const end = (e: PointerEvent<HTMLElement>) => {
-    const l = live.current;
-    if (!l || l.id !== e.pointerId) return null;
+  const drop = () => {
     live.current = null;
     keys.end();
     setDrag(null);
+  };
+  const life = useDragLifecycle(opts.lifecycle ?? {}, drop);
+
+  const end = (e: PointerEvent<HTMLElement>, how: 'commit' | 'lost' = 'lost') => {
+    const l = live.current;
+    if (!l || l.id !== e.pointerId) return null;
+    drop();
+    life.end(how);
     return l;
   };
 
@@ -134,6 +145,7 @@ export function useDragValue(h: DragValueHandlers, opts: DragValueOptions = {}) 
           : Math.abs(e.clientX - l.x0);
         if (travel < DRAG_THRESHOLD_PX) return;
         l.moved = true;
+        life.start();
         h.onDragStart?.(l, e.clientX);
         l.x = e.clientX;
       }
@@ -153,19 +165,20 @@ export function useDragValue(h: DragValueHandlers, opts: DragValueOptions = {}) 
       setDrag(f);
     },
     onPointerUp(e: PointerEvent<HTMLElement>) {
-      const l = end(e);
+      const l = end(e, 'commit');
       if (l && !l.moved) h.onClick?.(l, e);
     },
-    onPointerCancel: end,
-    onLostPointerCapture: end,
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e),
+    onLostPointerCapture: (e: PointerEvent<HTMLElement>) => end(e),
   };
 
-  /** Escape: end a drag in progress; true when there was one (the owner restores its value). */
-  const cancel = () => {
+  /** Escape: end a drag in progress, `restore` the owner's value (onChange with the start value
+   * when it changed), then end the lifecycle ('cancel'); true when there was a drag. */
+  const cancel = (restore?: () => void) => {
     if (!live.current?.moved) return false;
-    live.current = null;
-    keys.end();
-    setDrag(null);
+    drop();
+    restore?.();
+    life.end('cancel');
     return true;
   };
 

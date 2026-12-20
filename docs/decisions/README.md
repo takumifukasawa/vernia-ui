@@ -10,6 +10,7 @@
 | 0004 | [ColorDragField のドラッグ中のキーを Shift = hue、Alt = 明度、Shift+Alt = saturation にする](0004-color-drag-shift-alt-saturation.md) | 採用           | 2026-12-17 |
 | 0005 | [ColorDragField のドラッグを、押下中に出る色相環を回す操作にする](0005-color-drag-wheel-turn.md)                                      | 採用（試行中） | 2026-12-17 |
 | 0006 | [入力の部品から CSS のトランジションとアニメーションを外す](0006-no-css-animation.md)                                                 | 採用           | 2026-12-17 |
+| 0007 | [ドラッグの開始と終了を onDragStart / onDragEnd で持ち主に知らせる](0007-drag-lifecycle-callbacks.md)                                 | 採用           | 2026-12-20 |
 
 ## テンプレート
 

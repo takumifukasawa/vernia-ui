@@ -9,6 +9,8 @@
 
 カラー入力の作業（ColorPopover を第一候補にした、ColorTriangle）を main にマージし、`vernia-ui@0.1.0` を npm に公開した（2026-12-20）。
 
+ブランチ `takumifukasawa/gesture-callbacks` で 0.2.0 を準備した（2026-12-20）: ドラッグする入力に `onDragStart` / `onDragEnd`（`DragLifecycleProps`、`DragEnd`）を足した。未 push・未公開。決定は `docs/decisions/0007-drag-lifecycle-callbacks.md`。
+
 ## 状態
 
 <!-- 状態列に「検査 20 件 pass」「doctor OK=17 WARN=1」のような、コマンドを 1 回叩けば分かる数値を手で書かない。

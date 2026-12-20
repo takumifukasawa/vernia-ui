@@ -47,6 +47,8 @@ import {
 import {
   fieldStateAttrs,
   type FieldStateProps,
+  useDragLifecycle,
+  type DragLifecycleProps,
   gaugePos,
   newSpeedState,
   tickGap,
@@ -101,19 +103,23 @@ const KEYS = keyNames(detectPlatform());
 
 export type KnobMode = 'fader' | 'plain' | 'absolute' | 'zoom' | 'ruler' | 'ring';
 
-export type KnobProps = FieldStateProps & {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  mode: KnobMode;
-  /** the double-click reset value */
-  defaultValue?: number;
-  /** diameter: `row` = the control height (fits an 18 px row), `big` = 32 px */
-  size?: 'row' | 'big';
-  /** the number: `below` = always under the knob (default), `beside` = beside it on hover /
-   * focus / drag (fits a control-height row) */
-  readout?: KnobReadout;
-};
+/** `onDragStart` / `onDragEnd` (DragLifecycleProps) bracket a drag (on the knob, past the 3 px
+ * threshold; on `absolute`'s fader, from the press, whose jump is the first onChange). Wheel,
+ * double-click reset, arrow keys and a typed value call only onChange. */
+export type KnobProps = FieldStateProps &
+  DragLifecycleProps & {
+    label: string;
+    value: number;
+    onChange: (v: number) => void;
+    mode: KnobMode;
+    /** the double-click reset value */
+    defaultValue?: number;
+    /** diameter: `row` = the control height (fits an 18 px row), `big` = 32 px */
+    size?: 'row' | 'big';
+    /** the number: `below` = always under the knob (default), `beside` = beside it on hover /
+     * focus / drag (fits a control-height row) */
+    readout?: KnobReadout;
+  };
 
 /** The fader overlay's box (px); its track is the drag's full range, so x1 keeps the line under
  * the pointer. */
@@ -231,6 +237,12 @@ export function Knob(p: KnobProps) {
     setZoom(null);
     setRing(null);
   };
+  const life = useDragLifecycle(p, () => {
+    live.current = null;
+    keys.end();
+    setDrag(null);
+    close();
+  });
 
   const begin = (
     e: PointerEvent<HTMLElement>,
@@ -321,6 +333,7 @@ export function Knob(p: KnobProps) {
       vy: e.clientY,
       onFader: true,
     });
+    life.start();
     p.onChange(v);
     setDrag({ exp: 0, keyExp: 0, snap: false, frozen: false, travel: 0, diameter: 18 });
   };
@@ -332,6 +345,7 @@ export function Knob(p: KnobProps) {
     if (!l.moved) {
       if (Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < SCRUB_THRESHOLD_PX) return;
       l.moved = true;
+      life.start();
       if (
         pending.current &&
         pressOpens(
@@ -359,17 +373,18 @@ export function Knob(p: KnobProps) {
     apply(l, held, e.clientX);
   };
 
-  const finish = (e: PointerEvent<HTMLElement>) => {
+  const finish = (e: PointerEvent<HTMLElement>, how: 'commit' | 'lost' = 'lost') => {
     const l = live.current;
     if (!l || l.id !== e.pointerId) return null;
     live.current = null;
     keys.end();
     setDrag(null);
+    life.end(how);
     return l;
   };
 
   const onUp = (e: PointerEvent<HTMLElement>) => {
-    const l = finish(e);
+    const l = finish(e, 'commit');
     if (!l) return;
     // C: a click on the knob keeps the fader open for a click / drag on it
     if (p.mode === 'absolute' && !l.moved && !l.onFader) setSticky(true);
@@ -450,10 +465,11 @@ export function Knob(p: KnobProps) {
     } else if (e.key === 'Escape') {
       const l = live.current;
       if (l?.moved) {
-        p.onChange(l.start);
+        if (p.value !== l.start) p.onChange(l.start);
         live.current = null;
         keys.end();
         setDrag(null);
+        life.end('cancel');
       }
       close();
     }

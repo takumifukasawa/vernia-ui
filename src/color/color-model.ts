@@ -10,6 +10,10 @@ export type { Rect, Size, Point } from '../geometry';
 
 /** Hue in degrees 0..360, the rest 0..1. */
 export type Hsva = { h: number; s: number; v: number; a: number };
+
+/** The same four channels (a drag cancelled where it started changes nothing). */
+export const sameHsva = (x: Hsva, y: Hsva) =>
+  x.h === y.h && x.s === y.s && x.v === y.v && x.a === y.a;
 /** Each 0..1. */
 export type Rgba = { r: number; g: number; b: number; a: number };
 /** HSV + alpha, plus the RGB channels (R / G / B keys in ColorDragField). */
