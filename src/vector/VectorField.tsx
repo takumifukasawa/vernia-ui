@@ -6,8 +6,8 @@
  * `role="group"` named `label`; each field's name is `label` + its axis ("Position X").
  *
  * `onChange(next, index)` gives the whole new vector and the component that moved.
- * `onDragStart` / `onDragEnd` bracket a drag of any one component (only one drags at a time), with
- * the meaning of DragLifecycleProps. Disabled / invalid apply to every component.
+ * `onDragStart(index)` / `onDragEnd(end, index)` bracket a drag of any one component (only one
+ * drags at a time), with the meaning of DragLifecycleProps; `index` is the component (0.3.3). Disabled / invalid apply to every component.
  *
  * Locked ratio (`lock`): a change of one component scales the others by the same factor, so x 0.1,
  * y 0.2 stays 1 : 2 (scaleLocked in vector-model.ts). A drag scales from the vector at its start;
@@ -15,30 +15,33 @@
  * button (a chain glyph, `aria-pressed`) sits at the row's end; without it the owner sets `lock`.
  */
 import { useRef } from 'react';
-import type { DragEnd, DragLifecycleProps } from '../drag-lifecycle';
+import type { DragEnd } from '../drag-lifecycle';
 import type { FieldStateProps } from '../field-state';
 import { clampValue, type NumberSpec } from '../number/number-model';
 import { NumberField } from '../number/NumberField';
 import { axisAt, scaleLocked, specAt, vectorPosition, withComponent } from './vector-model';
 
-export type VectorFieldProps = FieldStateProps &
-  DragLifecycleProps & {
-    /** the group's accessible name ("Position"); each field adds its axis */
-    label: string;
-    /** 2 to 4 components */
-    value: readonly number[];
-    /** one spec for every component, or one per component */
-    spec: NumberSpec | readonly NumberSpec[];
-    onChange: (next: number[], index: number) => void;
-    /** the axis glyphs; default X Y Z W */
-    axes?: readonly string[];
-    /** the owner's snap button is on */
-    snap?: boolean;
-    /** keep the components' ratio: a change of one scales the others */
-    lock?: boolean;
-    /** shows the lock button at the row's end; it reports the new state */
-    onLockChange?: (lock: boolean) => void;
-  };
+export type VectorFieldProps = FieldStateProps & {
+  /** the group's accessible name ("Position"); each field adds its axis */
+  label: string;
+  /** 2 to 4 components */
+  value: readonly number[];
+  /** one spec for every component, or one per component */
+  spec: NumberSpec | readonly NumberSpec[];
+  onChange: (next: number[], index: number) => void;
+  /** once per drag of component `index`, before its first onChange */
+  onDragStart?: (index: number) => void;
+  /** once per drag that called onDragStart, after its last onChange */
+  onDragEnd?: (end: DragEnd, index: number) => void;
+  /** the axis glyphs; default X Y Z W */
+  axes?: readonly string[];
+  /** the owner's snap button is on */
+  snap?: boolean;
+  /** keep the components' ratio: a change of one scales the others */
+  lock?: boolean;
+  /** shows the lock button at the row's end; it reports the new state */
+  onLockChange?: (lock: boolean) => void;
+};
 
 export function VectorField(p: VectorFieldProps) {
   const n = p.value.length;
@@ -51,13 +54,13 @@ export function VectorField(p: VectorFieldProps) {
       : withComponent(p.value, i, v);
     p.onChange(next, i);
   };
-  const dragStart = () => {
+  const dragStart = (i: number) => {
     base.current = p.value;
-    p.onDragStart?.();
+    p.onDragStart?.(i);
   };
-  const dragEnd = (end: DragEnd) => {
+  const dragEnd = (end: DragEnd, i: number) => {
     base.current = null;
-    p.onDragEnd?.(end);
+    p.onDragEnd?.(end, i);
   };
 
   return (
@@ -74,8 +77,8 @@ export function VectorField(p: VectorFieldProps) {
           disabled={p.disabled}
           invalid={p.invalid}
           onChange={(nv) => change(i, nv)}
-          onDragStart={dragStart}
-          onDragEnd={dragEnd}
+          onDragStart={() => dragStart(i)}
+          onDragEnd={(end) => dragEnd(end, i)}
         />
       ))}
       {p.onLockChange && (

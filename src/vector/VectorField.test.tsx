@@ -31,7 +31,7 @@ it('one NumberField per component, named label + axis; a key on Y gives the new 
   expect(got).toEqual([[[0, 2, 2], 1]]);
 });
 
-it('a drag on Z: start, changes of the whole vector, one end (commit)', () => {
+it('a drag on Z: start (index 2), changes of the whole vector, one end (commit, index 2)', () => {
   const l = lifecycleLog<string>();
   let v = [0, 0, 10];
   const node = () => (
@@ -44,15 +44,15 @@ it('a drag on Z: start, changes of the whole vector, one end (commit)', () => {
         v = next;
         m!.render(node());
       }}
-      onDragStart={l.onDragStart}
-      onDragEnd={l.onDragEnd}
+      onDragStart={(i) => l.log.push(`start ${i}`)}
+      onDragEnd={(end, i) => l.log.push(`end ${end} ${i}`)}
     />
   );
   m = mount(node());
   const z = m.host.querySelectorAll('[role="spinbutton"]')[2]!;
   dragX(z, 50, [55, 60, 70]);
-  expect(l.log[0]).toBe('start');
-  expect(l.log.at(-1)).toBe('end commit');
+  expect(l.log[0]).toBe('start 2');
+  expect(l.log.at(-1)).toBe('end commit 2');
   const changes = l.log.slice(1, -1);
   expect(changes.length).toBeGreaterThan(0);
   expect(changes.every((s) => /^change 2:0,0,\d+$/.test(s))).toBe(true);

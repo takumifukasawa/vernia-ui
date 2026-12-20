@@ -57,6 +57,15 @@ render-riff の K5（TextField、Checkbox、Switch、Segmented への置き換�
 | `Switch` / `Checkbox` / `ToggleButton` の `id`、`data-*` | ボタンに付く。部品自身の属性（`data-on` など）が勝つ                                                                                                                 |
 | `Switch` / `Checkbox` の `children`                      | 部品の後ろに見える文字を置く。押すとトグルする（mixed なら On）。入力の外に置くので「入力の中に文字を出さない」規律には当たらない。accessible name は `label` のまま |
 
+### 0.3.3（toggle の押せる範囲、VectorField の軸番号）
+
+render-riff の置き換えで見つかったもの（2026-12-20 の依頼）。
+
+| 変更                                                          | 要点                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Switch / Checkbox の押せる範囲                                | ボタンの高さを `controlHeight`（18 px）にし、12 px の印は透明な border（`--vn-toggle-pad` 3 px）の内側に描く（`background-clip: padding-box`）。Checkbox は幅も 18 px になる。ノブの移動量は `clientWidth` / `clientHeight` から求める |
+| VectorField の `onDragStart(index)` / `onDragEnd(end, index)` | どの成分のドラッグかを渡す。引数を受けない今までの関数もそのまま使える                                                                                                                                                                 |
+
 ### 0.4.0（portal とポップアップ）
 
 1. portal 先にテーマを届ける仕組み（下の「portal とテーマ」）。Knob の拡大表示もこれに載せる（`docs/tech-debt.md` の #1 を返済する）。
@@ -86,6 +95,8 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T9: 0.3.1 の公開後に render-riff のセッションへバージョンを送る
 - [x] T10: Segmented の項目の `tip` と属性、toggle の属性と `children`（0.3.2。render-riff の依頼）
 - [ ] T11: 0.3.2 の公開後に render-riff のセッションへバージョンを送る
+- [x] T12: toggle の押せる範囲を 18 px、VectorField の軸番号（0.3.3。render-riff の依頼）
+- [ ] T13: 0.3.3 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
@@ -101,3 +112,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: 0.3.0 を公開し、render-riff に伝えた。render-riff の依頼で ColorField に `picker` と `invalidCommit` を足した（ブランチ `takumifukasawa/colorfield-picker`、0.3.1）。`ColorPopover` から `Plane`、`SEED_RECENT`、`RECENT_LIMIT` を export し、`ChannelNumbers` に `channels` を足した（どれも内部の部品で、パッケージの export は増やしていない）。
 - 2026-12-20: 0.3.1 を公開し（承認は自動レビューの後）、render-riff にバージョンを送った。
 - 2026-12-20: render-riff の依頼で Segmented と toggle に属性と見える文字を足した（ブランチ `takumifukasawa/item-attrs`、0.3.2。`src/element-attrs.ts` の `elementAttrs` で `id` と `data-*` を拾う）。
+- 2026-12-20: 0.3.2 は stage 済み（承認待ち）。render-riff の依頼で toggle の押せる範囲と VectorField の軸番号を直した（ブランチ `takumifukasawa/toggle-hit-vector-axis`、0.3.3）。押せる範囲は headless Chromium で測った（Checkbox 18x18、Switch 21.6x18、印はどちらも高さ 12 px）。

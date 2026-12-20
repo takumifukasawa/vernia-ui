@@ -1,6 +1,8 @@
 /*
  * The On / Off inputs (Toggle.tsx). Sizes follow the control height (--vn-control-height,
- * 16-24 px); On = the accent fill, Off = the grey fill. Disabled
+ * 16-24 px); every toggle's button is that tall, so its hit area is a whole row: the Switch and
+ * Checkbox draw their smaller mark inside a transparent border (--vn-toggle-pad, the fill is
+ * clipped to the padding box). On = the accent fill, Off = the grey fill. Disabled
  * (field-state.css) drops the fill to a 1 px line; an On control keeps a dim grey fill there so the
  * state still reads.
  */
@@ -22,36 +24,47 @@
   cursor: not-allowed;
 }
 .vn .vn-toggle {
+  --vn-toggle-pad: 3px;
   all: unset;
   position: relative;
   box-sizing: border-box;
   flex: none;
-  background: var(--vn-control);
+  background-color: var(--vn-control);
   cursor: pointer;
   touch-action: none;
 }
 .vn .vn-toggle:hover {
-  background: var(--vn-control-hover);
+  background-color: var(--vn-control-hover);
 }
 .vn .vn-toggle:is([data-on], [data-mixed]) {
-  background: var(--vn-accent);
+  background-color: var(--vn-accent);
 }
 .vn .vn-toggle:focus-visible {
   outline: var(--vn-ring-width) solid var(--vn-focus);
   outline-offset: 1px;
 }
+/* the mark sits inside the padding border: the ring hugs the mark */
+.vn :is(.vn-toggle-switch, .vn-toggle-checkbox),
+.vn :is(.vn-toggle-switch, .vn-toggle-checkbox)[data-field-state] {
+  /* the second selector outranks field-state.css's background shorthand (it resets the clip) */
+  background-clip: padding-box;
+}
+.vn :is(.vn-toggle-switch, .vn-toggle-checkbox):focus-visible {
+  outline-offset: calc(1px - var(--vn-toggle-pad));
+}
 .vn .vn-toggle[data-field-state='disabled']:is([data-on], [data-mixed]) {
-  background: var(--vn-control);
+  background-color: var(--vn-control);
 }
 
 /* Switch. The knob sits at --vn-toggle-k (0 = off end, 1 = on end); a swipe sets it from the pointer
    and the release moves it back to the value's end. Toggle.tsx moves and stretches the knob
    per frame, so there is no CSS transition; reduced motion leaves only this position. */
 .vn .vn-toggle-switch {
-  --vn-toggle-h: calc(var(--vn-control-height) - 6px);
+  --vn-toggle-h: calc(var(--vn-control-height) - 2 * var(--vn-toggle-pad));
   --vn-toggle-k: 0;
   width: calc(var(--vn-toggle-h) * 1.8);
-  height: var(--vn-toggle-h);
+  height: var(--vn-control-height);
+  border-block: var(--vn-toggle-pad) solid transparent;
   border-radius: 999px;
 }
 .vn .vn-toggle-switch[data-on] {
@@ -76,9 +89,10 @@
 
 /* Checkbox */
 .vn .vn-toggle-checkbox {
-  width: calc(var(--vn-control-height) - 6px);
-  height: calc(var(--vn-control-height) - 6px);
-  border-radius: max(2px, calc(var(--vn-radius) - 1px));
+  width: var(--vn-control-height);
+  height: var(--vn-control-height);
+  border: var(--vn-toggle-pad) solid transparent;
+  border-radius: calc(max(2px, calc(var(--vn-radius) - 1px)) + var(--vn-toggle-pad));
 }
 .vn-toggle-check {
   position: absolute;

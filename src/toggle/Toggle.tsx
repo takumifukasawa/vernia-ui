@@ -132,7 +132,8 @@ function useToggleGesture(p: ToggleProps, swipe: boolean, mixed = false) {
           start: mixed ? false : p.value,
           top: r.top,
           bottom: r.bottom,
-          travel: r.width - r.height,
+          // the client box: the transparent border that pads the hit area is not travel
+          travel: el.clientWidth - el.clientHeight,
           axis: null,
           stroking: false,
         };
@@ -208,7 +209,7 @@ function useKnobMotion(
     const el = track.current;
     const knob = el?.querySelector<HTMLElement>('.vn-toggle-knob');
     if (!el || !knob) return;
-    const travel = el.offsetWidth - el.offsetHeight;
+    const travel = el.clientWidth - el.clientHeight;
     const reduced =
       typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (st.pos === null) st.pos = goal.current.frac * travel; // first render: no animation
@@ -218,8 +219,8 @@ function useKnobMotion(
       return;
     }
     if (st.raf) return; // the running loop reads `goal`
-    const d = el.offsetHeight - 4;
-    const inner = el.offsetWidth - 4;
+    const d = el.clientHeight - 4;
+    const inner = el.clientWidth - 4;
     const clear = () => {
       knob.style.left = '';
       knob.style.width = '';
