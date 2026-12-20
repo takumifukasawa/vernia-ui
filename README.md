@@ -63,6 +63,37 @@ candidate for the knob's main mode. The `zoom` overlay is rendered into
 `document.body`, so it takes the theme on `<html>` (or `<body>`) but not a theme applied to an
 element further down the page.
 
+## Drag start and end
+
+Every input whose value changes by dragging also takes `onDragStart` and `onDragEnd`
+(`DragLifecycleProps`, 0.2.0), so the owner can group one drag into one undo step or record a
+gesture:
+
+```tsx
+<NumberField
+  {...field}
+  onDragStart={() => history.begin()} // before the drag's first onChange
+  onDragEnd={(end) => (end === 'cancel' ? history.discard() : history.commit())}
+/>
+```
+
+- A drag is a press that becomes continuous adjustment. `onDragStart` comes once, before the
+  drag's first `onChange`; Shift / Ctrl / Alt / Q mid-drag do not start another one. A press that
+  ends as a click (click-to-type) calls neither.
+- `onDragEnd(end: DragEnd)` comes exactly once per `onDragStart`, after the drag's last `onChange`:
+  `'commit'` on release; `'cancel'` on Escape: the input first calls `onChange` with the start value
+  when the drag had changed it, otherwise only `onDragEnd('cancel')`; `'lost'` when the pointer
+  capture is lost, the window loses focus, or the input unmounts mid-drag (the value stays as it
+  is). The unmount case may arrive while the owner's own component is unmounting.
+- Discrete edits call only `onChange`: arrow keys, the ◂ ▸ step buttons, a typed value or
+  expression, the wheel, double-click reset, the letter keys and Space / Enter on toggles, clicks
+  on recent colours.
+
+Inputs: `NumberField`, `ColorPopover` (plane, hue and opacity strips, the H S V A fields),
+`Switch` / `Checkbox` / `ToggleButton`, `Timecode`, `FramesField`, `Knob`, and the experimental
+colour inputs. `ColorField` has no drag. The hooks `useDragValue` / `usePickDrag` take the same
+callbacks as `lifecycle`.
+
 ## Keys
 
 Keys speed up what the pointer does; every operation also works without them. Alt is Option on
@@ -82,7 +113,8 @@ press it after the drag has started: Control + click is a right-click).
 | ↑ ↓                      | ±1 step (Shift: ± the snap step, Alt: ±0.1 step)       |
 | Enter, or Cmd+=          | type a number or an expression in `x` (Enter / Escape) |
 
-A click without moving also types. On a ranged field a press away from the value line jumps there.
+A click without moving also types. On a ranged field a press away from the value line jumps there
+once the press moves; that jump is the drag's first `onChange` (after `onDragStart`).
 
 ### ColorField, ColorPopover
 
@@ -110,6 +142,8 @@ fields (`NumberField`: drag, step or type) and the recent colours. The hex text 
 
 A sideways drag on a Switch or Checkbox sets on (right) / off (left). With the `stroke` prop a
 vertical drag across a column of toggles sets every row it sweeps to the first one's new state.
+A swipe and a stroke are drags (`onDragStart` / `onDragEnd`; a stroke is reported once, by the row
+where it started); a click toggles with `onChange` only.
 
 ### Timecode, FramesField
 
@@ -140,6 +174,9 @@ FramesField is a NumberField in whole frames; Q and Shift+↑ snap to one second
 | wheel                 | ±0.01 (Shift: ±0.1)                        |
 | Enter                 | type a number from 0 to 1 or an expression |
 | double-click          | reset to the default value                 |
+
+In `absolute` mode a press on the open fader starts a drag at once (the value jumps to the pointer
+after `onDragStart`); elsewhere a drag starts after 3 px of travel.
 
 ## Theme variables
 
