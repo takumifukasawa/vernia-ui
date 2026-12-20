@@ -7,15 +7,12 @@ the pointer already does. The look is a theme of CSS custom properties with the 
 
 vernia: coined from vernier (a scale for fine readings): move coarsely, then settle precisely.
 
-Status: early (0.0.0, not on npm yet). APIs may change.
+Status: early (0.x). APIs may change.
 
 ## Install
 
-From git for now (the `prepare` script builds `dist/` on install; it goes away once the package is
-published to npm):
-
 ```sh
-npm install github:takumifukasawa/vernia-ui
+npm install vernia-ui
 ```
 
 React and react-dom (18 or later) are peer dependencies.
