@@ -68,7 +68,7 @@
 - `npm run build`: `dist/` (ESM, d.ts, styles.css).
 - `npm run format`: Prettier.
 - Publishing to npm: bump `version` in `package.json` and push it to main; `.github/workflows/publish.yml`
-  publishes it (npm trusted publishing). See `docs/releasing.md`.
+  stages it on npm and the user approves it with 2FA. See `docs/releasing.md`.
 
 ## Layout
 
