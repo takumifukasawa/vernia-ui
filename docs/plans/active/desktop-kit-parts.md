@@ -96,7 +96,7 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T10: Segmented の項目の `tip` と属性、toggle の属性と `children`（0.3.2。render-riff の依頼）
 - [x] T11: 0.3.2 の公開後に render-riff のセッションへバージョンを送る
 - [x] T12: toggle の押せる範囲を 18 px、VectorField の軸番号（0.3.3。render-riff の依頼）
-- [ ] T13: 0.3.3 の公開後に render-riff のセッションへバージョンを送る
+- [x] T13: 0.3.3 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
@@ -113,3 +113,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: 0.3.1 を公開し（承認は自動レビューの後）、render-riff にバージョンを送った。
 - 2026-12-20: render-riff の依頼で Segmented と toggle に属性と見える文字を足した（ブランチ `takumifukasawa/item-attrs`、0.3.2。`src/element-attrs.ts` の `elementAttrs` で `id` と `data-*` を拾う）。
 - 2026-12-20: 0.3.2 を公開し render-riff に伝えた。render-riff の依頼で toggle の押せる範囲と VectorField の軸番号を直した（ブランチ `takumifukasawa/toggle-hit-vector-axis`、0.3.3）。押せる範囲は headless Chromium で測った（Checkbox 18x18、Switch 21.6x18、印はどちらも高さ 12 px）。
+- 2026-12-20: 0.3.3 を公開し、render-riff にバージョンを送った。
