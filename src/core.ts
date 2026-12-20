@@ -2,6 +2,7 @@ export * from './color';
 export * from './drag-lifecycle';
 export * from './drag-modifiers';
 export * from './drag-speed';
+export * from './element-attrs';
 export * from './field-state';
 export * from './geometry';
 export * from './placement';

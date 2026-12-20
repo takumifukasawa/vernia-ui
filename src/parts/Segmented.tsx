@@ -3,21 +3,33 @@
  * 0.3.0 (exported from `vernia-ui`; `vernia-ui/experimental` still exports it). Disabled: the choices stop and dim; invalid: a 1 px ring
  * in the invalid colour around the strip.
  */
+import { elementAttrs, type DataAttrs, type ElementAttrs } from '../element-attrs';
 import { FIELD_ROW_CLASS, rowStateAttrs, type FieldStateProps } from '../field-state';
 
-export type SegmentedItem = { id: string; label: string };
-
-export type SegmentedProps = FieldStateProps & {
-  items: readonly SegmentedItem[];
-  /** the chosen item's id; an id that is not in `items` leaves every item unchosen */
-  value: string;
-  onChange: (id: string) => void;
-  'aria-label': string;
+/** A choice. `id` is the choice's value; `elementId` and `data-*` go to its button (0.3.2). */
+export type SegmentedItem = DataAttrs & {
+  id: string;
+  label: string;
+  /** a longer description shown on hover (the native tooltip for now, like Button's `tip`) */
+  tip?: string;
+  /** the button's HTML id (`id` is the choice's value) */
+  elementId?: string;
 };
+
+/** `id` and `data-*` go to the strip (0.3.2). */
+export type SegmentedProps = FieldStateProps &
+  ElementAttrs & {
+    items: readonly SegmentedItem[];
+    /** the chosen item's id; an id that is not in `items` leaves every item unchosen */
+    value: string;
+    onChange: (id: string) => void;
+    'aria-label': string;
+  };
 
 export function Segmented(p: SegmentedProps) {
   return (
     <div
+      {...elementAttrs(p)}
       className={`vn-seg ${FIELD_ROW_CLASS}`}
       role="radiogroup"
       aria-label={p['aria-label']}
@@ -27,7 +39,9 @@ export function Segmented(p: SegmentedProps) {
     >
       {p.items.map((it) => (
         <button
+          {...elementAttrs(it, 'elementId')}
           key={it.id}
+          title={it.tip}
           type="button"
           role="radio"
           aria-checked={it.id === p.value}

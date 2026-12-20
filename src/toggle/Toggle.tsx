@@ -29,6 +29,7 @@ import {
   useDragLifecycle,
   type DragLifecycleProps,
 } from '../core';
+import { elementAttrs, type ElementAttrs } from '../element-attrs';
 import { SCRUB_THRESHOLD_PX } from '../format';
 import {
   easeToward,
@@ -52,9 +53,11 @@ export type StrokeRow = {
 
 /** `onDragStart` / `onDragEnd` (DragLifecycleProps) bracket a sideways swipe (Switch, Checkbox)
  * and a stroke: the row where the stroke's press started reports it, once for the whole sweep. A
- * click, Space / Enter and the letter keys call only onChange. */
+ * click, Space / Enter and the letter keys call only onChange. `id` and `data-*` go to the button
+ * (0.3.2). */
 export type ToggleProps = FieldStateProps &
-  DragLifecycleProps & {
+  DragLifecycleProps &
+  ElementAttrs & {
     label: string;
     value: boolean;
     onChange: (v: boolean) => void;
@@ -62,6 +65,9 @@ export type ToggleProps = FieldStateProps &
     inRow?: boolean;
     /** this toggle's part in a stroke column (see applyStroke / rowAtY in toggle-model.ts) */
     stroke?: StrokeRow;
+    /** Visible text after the toggle (0.3.2; Switch and Checkbox). Clicking it toggles like a
+     * click on the toggle. The accessible name stays `label`. */
+    children?: ReactNode;
   };
 
 type Press = {
@@ -256,11 +262,14 @@ function ToggleBox({
   p,
   look,
   mixed = false,
+  text,
   children,
 }: {
   p: ToggleProps;
   look: ToggleLook;
   mixed?: boolean;
+  /** visible text after the toggle; a click on it toggles */
+  text?: ReactNode;
   children?: (knob: number | null) => ReactNode;
 }) {
   const g = useToggleGesture(p, look !== 'button', mixed);
@@ -274,6 +283,7 @@ function ToggleBox({
   return (
     <span className="vn-toggle-row" data-look={look}>
       <button
+        {...elementAttrs(p)}
         ref={track}
         type="button"
         className={`vn-toggle vn-toggle-${look} vn-field`}
@@ -298,6 +308,17 @@ function ToggleBox({
       >
         {children?.(g.knob)}
       </button>
+      {text != null && (
+        <span
+          className="vn-toggle-text"
+          data-disabled={p.disabled || undefined}
+          onClick={() => {
+            if (!p.disabled) p.onChange(mixed || !p.value);
+          }}
+        >
+          {text}
+        </span>
+      )}
     </span>
   );
 }
@@ -305,7 +326,7 @@ function ToggleBox({
 /** A: a switch, track + round knob. */
 export function Switch(p: ToggleProps) {
   return (
-    <ToggleBox p={p} look="switch">
+    <ToggleBox p={p} look="switch" text={p.children}>
       {() => <span className="vn-toggle-knob" aria-hidden="true" />}
     </ToggleBox>
   );
@@ -321,7 +342,7 @@ export type CheckboxProps = ToggleProps & {
 /** B: a checkbox, a filled square with a check when on and a dash when mixed. */
 export function Checkbox({ mixed = false, ...p }: CheckboxProps) {
   return (
-    <ToggleBox p={p} look="checkbox" mixed={mixed}>
+    <ToggleBox p={p} look="checkbox" mixed={mixed} text={p.children}>
       {() =>
         mixed ? (
           <svg className="vn-toggle-check" viewBox="0 0 12 12" aria-hidden="true">

@@ -90,3 +90,42 @@ it('Checkbox mixed: a swipe to the left turns it off', () => {
   expect(changes).toEqual([false]);
   expect(el.getAttribute('aria-checked')).toBe('false');
 });
+
+it('id and data-* go to the button; the visible text toggles on click, not when disabled', () => {
+  const log: boolean[] = [];
+  m = mount(
+    <Checkbox label="Loop" value={false} onChange={(v) => log.push(v)} id="loop" data-testid="t">
+      Loop
+    </Checkbox>,
+  );
+  const btn = m.host.querySelector('button')!;
+  expect(btn.id).toBe('loop');
+  expect(btn.getAttribute('data-testid')).toBe('t');
+  expect(btn.getAttribute('aria-label')).toBe('Loop');
+  const text = m.host.querySelector<HTMLElement>('.vn-toggle-text')!;
+  text.click();
+  expect(log).toEqual([true]);
+  m.render(
+    <Switch label="On" value={false} onChange={(v) => log.push(v)} disabled>
+      On
+    </Switch>,
+  );
+  m.host.querySelector<HTMLElement>('.vn-toggle-text')!.click();
+  expect(log).toEqual([true]);
+});
+
+it('a mixed checkbox: a click on its text turns it on', () => {
+  const log: boolean[] = [];
+  m = mount(
+    <Checkbox label="All" value={false} mixed onChange={(v) => log.push(v)}>
+      All
+    </Checkbox>,
+  );
+  m.host.querySelector<HTMLElement>('.vn-toggle-text')!.click();
+  expect(log).toEqual([true]);
+});
+
+it('no children: no text element', () => {
+  m = mount(<Switch label="S" value={false} onChange={() => {}} />);
+  expect(m.host.querySelector('.vn-toggle-text')).toBeNull();
+});
