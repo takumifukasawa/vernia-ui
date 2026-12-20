@@ -108,7 +108,7 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T12: toggle の押せる範囲を 18 px、VectorField の軸番号（0.3.3。render-riff の依頼）
 - [x] T13: 0.3.3 の公開後に render-riff のセッションへバージョンを送る
 - [x] T14: 色を選ぶドラッグ中の Escape を cancel に、hex 欄の書きかけの文字を picker へのフォーカス移動で消さない、`onInvalidCommit`（0.3.4。render-riff の依頼）
-- [ ] T15: 0.3.4 の公開後に render-riff のセッションへバージョンを送る
+- [x] T15: 0.3.4 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
@@ -127,3 +127,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: 0.3.2 を公開し render-riff に伝えた。render-riff の依頼で toggle の押せる範囲と VectorField の軸番号を直した（ブランチ `takumifukasawa/toggle-hit-vector-axis`、0.3.3）。押せる範囲は headless Chromium で測った（Checkbox 18x18、Switch 21.6x18、印はどちらも高さ 12 px）。
 - 2026-12-20: 0.3.3 を公開し、render-riff にバージョンを送った。
 - 2026-12-20: render-riff の依頼で T14 をブランチ `takumifukasawa/picker-escape-draft` に実装した（0.3.4）。
+- 2026-12-20: 0.3.4 を公開し、render-riff にバージョンを送った。
