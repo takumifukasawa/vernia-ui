@@ -72,7 +72,7 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T6: playground のページ、README の節、0.3.0 に上げる
 - [x] T7: render-riff のセッションに 0.3.0 の内容を送る。公開後にバージョンを送る
 - [x] T8: ColorField の `picker` と `invalidCommit`（0.3.1。render-riff の依頼）
-- [ ] T9: 0.3.1 の公開後に render-riff のセッションへバージョンを送る
+- [x] T9: 0.3.1 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
@@ -85,3 +85,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: T1〜T6 をブランチ `takumifukasawa/kit-basic-parts` で実装した（決定 0008、`src/button/`、`src/text/`、`src/vector/`、Checkbox の `mixed`、Segmented を `src/index.ts` へ、playground の Basics の節、README、`package.json` を 0.3.0）。`npm run check` は通った。main へのマージ・push・公開はユーザーの確認待ち。
 - 2026-12-20: ユーザーの依頼で VectorField に比率ロック（`lock`、`onLockChange`、`scaleLocked`）を足した。ドラッグは開始時のベクトルから拡大縮小し、開始時に 0 の成分を動かしたときはその成分だけ変える。
 - 2026-12-20: 0.3.0 を公開し、render-riff に伝えた。render-riff の依頼で ColorField に `picker` と `invalidCommit` を足した（ブランチ `takumifukasawa/colorfield-picker`、0.3.1）。`ColorPopover` から `Plane`、`SEED_RECENT`、`RECENT_LIMIT` を export し、`ChannelNumbers` に `channels` を足した（どれも内部の部品で、パッケージの export は増やしていない）。
+- 2026-12-20: 0.3.1 を公開し（承認は自動レビューの後）、render-riff にバージョンを送った。
