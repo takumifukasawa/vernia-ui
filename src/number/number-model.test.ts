@@ -5,6 +5,7 @@ import {
   evalExpression,
   pressMode,
   keyStepValue,
+  navKeyValue,
   stepValue,
   type NumberSpec,
 } from './number-model';
@@ -75,5 +76,19 @@ describe('keyStepValue (focused ↑ ↓)', () => {
     expect(keyStepValue(unit, 0.5, -1, 'fine')).toBeCloseTo(0.499);
     expect(keyStepValue(free, 2, -1, 'snap')).toBeCloseTo(1.5);
     expect(keyStepValue(unit, 0.95, 1, 'snap')).toBe(1);
+  });
+});
+
+describe('navKeyValue (Home / End / PageUp / PageDown)', () => {
+  it('ends of the range and ten steps', () => {
+    expect(navKeyValue(unit, 0.5, 'Home')).toBe(0);
+    expect(navKeyValue(unit, 0.5, 'End')).toBe(1);
+    expect(navKeyValue(unit, 0.5, 'PageUp')).toBeCloseTo(0.6);
+    expect(navKeyValue(unit, 0.95, 'PageUp')).toBe(1);
+    expect(navKeyValue(free, 2, 'PageDown')).toBeCloseTo(1);
+  });
+  it('a missing end and other keys give null', () => {
+    expect(navKeyValue(free, 2, 'Home')).toBeNull();
+    expect(navKeyValue(unit, 0.5, 'ArrowUp')).toBeNull();
   });
 });

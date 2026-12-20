@@ -13,8 +13,10 @@ export type NumberSpec = {
   step: number;
   /** Snap interval (snap button / Q). */
   snap: number;
-  /** Decimals shown. */
+  /** Decimals shown (at most; trailing zeros are dropped unless `fixedPrecision`). */
   precision: number;
+  /** Always show `precision` decimals (1.00, not 1). */
+  fixedPrecision?: boolean;
   /** Shown after the value in a dim grey ("°", "EV"). */
   unit?: string;
 };
@@ -110,6 +112,19 @@ export function keyStepValue(
 ): number {
   if (size === 'snap') return clampValue(s, tidy(v + dir * s.snap));
   return stepValue(s, v, dir * (size === 'fine' ? 0.1 : 1));
+}
+
+/** One PageUp / PageDown: ten ◂ ▸ steps (a tenth of a range). */
+export const pageStepSize = (s: NumberSpec): number => stepSize(s) * 10;
+
+/** A focused Home / End (to `min` / `max`, when the spec has that end) or PageUp / PageDown
+ * (± pageStepSize); null for any other key or a missing end. */
+export function navKeyValue(s: NumberSpec, v: number, key: string): number | null {
+  if (key === 'Home') return s.min ?? null;
+  if (key === 'End') return s.max ?? null;
+  if (key === 'PageUp' || key === 'PageDown')
+    return clampValue(s, tidy(v + (key === 'PageUp' ? 1 : -1) * pageStepSize(s)));
+  return null;
 }
 
 // --- typed expressions: + - * / % ^ ( ) , numbers, x, pi, e and a few Math functions ---

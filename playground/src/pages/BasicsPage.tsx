@@ -1,7 +1,8 @@
 /** The basic parts (0.3.0, experimental unless noted): Button, IconButton, TextField, VectorField,
- * Checkbox's mixed state and Segmented, in an Inspector-like panel. */
+ * Checkbox's mixed state and Segmented, in an Inspector-like panel; NumberField as a seek bar
+ * (`typed={false}`, 0.3.5). */
 import { useState } from 'react';
-import { Checkbox, Segmented } from 'vernia-ui';
+import { Checkbox, NumberField, Segmented } from 'vernia-ui';
 import {
   Button,
   IconButton,
@@ -25,6 +26,8 @@ export function BasicsPage() {
   const [quat, setQuat] = useState<number[]>([0, 0, 0, 1]);
   const [scale, setScale] = useState<number[]>([0.1, 0.2, 0.3]);
   const [loop, setLoop] = useState(true);
+  const [seek, setSeek] = useState(12.5);
+  const [exposure, setExposure] = useState(1);
   const [lock, setLock] = useState(true);
   const [name, setName] = useState('Cube');
   const [rows, setRows] = useState<boolean[]>([true, false, true]);
@@ -110,6 +113,45 @@ export function BasicsPage() {
             value={quat}
             spec={{ min: -1, max: 1, step: 0.01, snap: 0.1, precision: 2 }}
             onChange={setQuat}
+          />
+        </FieldRow>
+      </Section>
+      <Section title="Sliders">
+        <FieldRow label="Seek">
+          <NumberField
+            label="Seek"
+            typed={false}
+            value={seek}
+            spec={{ min: 0, max: 90, step: 0.1, snap: 1, precision: 1, unit: 's' }}
+            valueText={(v) =>
+              `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`
+            }
+            onChange={setSeek}
+          />
+        </FieldRow>
+        <FieldRow label="Exposure">
+          <NumberField
+            label="Exposure"
+            value={exposure}
+            spec={{
+              min: -5,
+              max: 5,
+              step: 0.01,
+              snap: 0.5,
+              precision: 2,
+              fixedPrecision: true,
+              unit: 'EV',
+            }}
+            onChange={setExposure}
+          />
+        </FieldRow>
+        <FieldRow label="Hover (forced)">
+          <NumberField
+            label="Hover (forced)"
+            data-force="hover"
+            value={exposure}
+            spec={{ min: -5, max: 5, step: 0.01, snap: 0.5, precision: 2, fixedPrecision: true }}
+            onChange={setExposure}
           />
         </FieldRow>
       </Section>
