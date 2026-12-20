@@ -10,7 +10,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { focusStepSize, usePickDrag } from '../core';
 import { ChannelNumbers, PickStrip, PopoverHead, PopoverRow, RecentRow } from './ColorPopover';
-import { SnapGlyph, type ColorInputProps } from './color-parts';
+import { SnapGlyph, useHsvaRestorer, type ColorInputProps } from './color-parts';
 import {
   TRIANGLE_RADIUS,
   channelKeyStep,
@@ -98,6 +98,7 @@ function Triangle(p: ColorInputProps) {
   }, [c.h]);
 
   // Shift / Alt: the handle follows a virtual pointer (finer / coarser); Q snaps
+  const restorer = useHsvaRestorer(p);
   const pick = usePickDrag(
     (x, y, r, snap) => {
       if (zone.current === 'ring') {
@@ -111,6 +112,7 @@ function Triangle(p: ColorInputProps) {
     {
       disabled: p.disabled,
       lifecycle: p,
+      restorer,
       onPress(e, r) {
         zone.current = triangleContains(e.clientX, e.clientY, r, c.h)
           ? 'triangle'

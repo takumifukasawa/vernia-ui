@@ -66,6 +66,16 @@ render-riff の置き換えで見つかったもの（2026-12-20 の依頼）。
 | Switch / Checkbox の押せる範囲                                | ボタンの高さを `controlHeight`（18 px）にし、12 px の印は透明な border（`--vn-toggle-pad` 3 px）の内側に描く（`background-clip: padding-box`）。Checkbox は幅も 18 px になる。ノブの移動量は `clientWidth` / `clientHeight` から求める |
 | VectorField の `onDragStart(index)` / `onDragEnd(end, index)` | どの成分のドラッグかを渡す。引数を受けない今までの関数もそのまま使える                                                                                                                                                                 |
 
+### 0.3.4（ColorField の picker の Escape と書きかけの文字）
+
+render-riff の依頼（2026-12-20）。
+
+| 変更                                  | 要点                                                                                                                                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 色を選ぶドラッグ中の Escape           | `usePickDrag` の `restorer` で、押す前の色に戻し `onDragEnd('cancel')` で終える。Escape は popover まで届かず、popover は開いたまま。平面・帯・ColorWheel・ColorDisc・ColorTriangle が同じ挙動になる。今までは popover が閉じ `'lost'` だった |
+| hex 欄の書きかけの文字と picker       | 文字欄から swatch や popover へフォーカスが移っても確定しない。popover で色を選ぶと文字は置き換わり、選ばずに閉じるとフォーカスが文字欄に戻る。Safari のようにボタンへフォーカスが移らないブラウザでは今までどおり blur で確定する            |
+| ColorField の `onInvalidCommit(text)` | Enter / blur で色でない文字を確定したときに呼ぶ（`invalidCommit="revert"` で消す前）                                                                                                                                                          |
+
 ### 0.4.0（portal とポップアップ）
 
 1. portal 先にテーマを届ける仕組み（下の「portal とテーマ」）。Knob の拡大表示もこれに載せる（`docs/tech-debt.md` の #1 を返済する）。
@@ -97,6 +107,8 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T11: 0.3.2 の公開後に render-riff のセッションへバージョンを送る
 - [x] T12: toggle の押せる範囲を 18 px、VectorField の軸番号（0.3.3。render-riff の依頼）
 - [x] T13: 0.3.3 の公開後に render-riff のセッションへバージョンを送る
+- [x] T14: 色を選ぶドラッグ中の Escape を cancel に、hex 欄の書きかけの文字を picker へのフォーカス移動で消さない、`onInvalidCommit`（0.3.4。render-riff の依頼）
+- [ ] T15: 0.3.4 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
@@ -114,3 +126,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: render-riff の依頼で Segmented と toggle に属性と見える文字を足した（ブランチ `takumifukasawa/item-attrs`、0.3.2。`src/element-attrs.ts` の `elementAttrs` で `id` と `data-*` を拾う）。
 - 2026-12-20: 0.3.2 を公開し render-riff に伝えた。render-riff の依頼で toggle の押せる範囲と VectorField の軸番号を直した（ブランチ `takumifukasawa/toggle-hit-vector-axis`、0.3.3）。押せる範囲は headless Chromium で測った（Checkbox 18x18、Switch 21.6x18、印はどちらも高さ 12 px）。
 - 2026-12-20: 0.3.3 を公開し、render-riff にバージョンを送った。
+- 2026-12-20: render-riff の依頼で T14 をブランチ `takumifukasawa/picker-escape-draft` に実装した（0.3.4）。

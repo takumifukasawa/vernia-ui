@@ -4,7 +4,7 @@
  * reverts, an invalid text shows the invalid state on Enter), the swatch (left half opaque, right
  * half with alpha over a checkerboard) and the drag feedback ticks of NumberField.
  */
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   tickGap,
   type DragFeedback,
@@ -13,12 +13,27 @@ import {
   type FieldStateProps,
 } from '../core';
 import { TextInput } from '../parts/TextInput';
-import { formatHex, formatOpaqueHex, parseColor, type Hsva } from './color-model';
+import { formatHex, formatOpaqueHex, parseColor, sameHsva, type Hsva } from './color-model';
 import { SnapIcon } from '../number/NumberField';
 
 /** `onDragStart` / `onDragEnd` (DragLifecycleProps) bracket a drag on any of the input's drag
  * surfaces (plane, strips, wheel, H S V A fields); typing, keys and recent chips call only
  * onChange. */
+/** usePickDrag's `restorer` for a colour input: the press keeps the value; Escape mid-drag calls
+ * the latest onChange with it when the drag changed the value. */
+export function useHsvaRestorer(p: { value: Hsva; onChange: (c: Hsva) => void }) {
+  const latest = useRef(p);
+  useEffect(() => {
+    latest.current = p;
+  });
+  return () => {
+    const start = latest.current.value;
+    return () => {
+      if (!sameHsva(latest.current.value, start)) latest.current.onChange(start);
+    };
+  };
+}
+
 export type ColorInputProps = FieldStateProps &
   DragLifecycleProps & {
     /** Accessible name ("Base colour"). */

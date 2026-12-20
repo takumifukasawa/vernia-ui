@@ -21,7 +21,14 @@ import { focusStepSize, usePickDrag, rowStateAttrs, placePopover } from '../core
 import { NumberField } from '../number/NumberField';
 import { vectorPosition } from '../vector/vector-model';
 import type { NumberSpec } from '../number/number-model';
-import { HexInput, SnapGlyph, Swatch, swatchStyle, type ColorInputProps } from './color-parts';
+import {
+  HexInput,
+  SnapGlyph,
+  Swatch,
+  swatchStyle,
+  useHsvaRestorer,
+  type ColorInputProps,
+} from './color-parts';
 import {
   CHANNELS,
   CHANNEL_NAMES,
@@ -220,12 +227,13 @@ export function PopoverShell(
 
 export function Plane(p: ColorInputProps) {
   const c = p.value;
+  const restorer = useHsvaRestorer(p);
   const pick = usePickDrag(
     (x, y, r, snap) => {
       const n = { ...c, ...planeAt(x, y, r) };
       p.onChange(snap ? snapChannels(n, ['s', 'v']) : n);
     },
-    { lifecycle: p },
+    { lifecycle: p, restorer },
   );
   const hue = formatOpaqueHex({ h: c.h, s: 1, v: 1, a: 1 });
   return (
@@ -264,12 +272,13 @@ export function PickStrip(p: ColorInputProps & { channel: 'h' | 'a' }) {
   const c = p.value;
   const ch = p.channel;
   const t = ch === 'h' ? c.h / 360 : c.a;
+  const restorer = useHsvaRestorer(p);
   const pick = usePickDrag(
     (x, _y, r, snap) => {
       const n = withChannel(c, ch, stripAt(x, r));
       p.onChange(snap ? snapChannels(n, [ch]) : n);
     },
-    { lifecycle: p },
+    { lifecycle: p, restorer },
   );
   const name = `${p.label}: ${STRIP_NAME[ch]}`;
   return (

@@ -8,7 +8,7 @@
 import type { KeyboardEvent } from 'react';
 import { usePickDrag } from '../core';
 import { ChannelNumbers, PickStrip, PopoverHead, PopoverRow, RecentRow } from './ColorPopover';
-import { SnapGlyph, type ColorInputProps } from './color-parts';
+import { SnapGlyph, useHsvaRestorer, type ColorInputProps } from './color-parts';
 import { ChannelStrip } from './ColorStrips';
 import { discAt, discPoint, formatOpaqueHex, planeKeyNudge, snapChannels } from './color-model';
 
@@ -34,12 +34,13 @@ export function ColorDisc(p: ColorInputProps) {
 function Disc(p: ColorInputProps) {
   const c = p.value;
   // Shift / Alt: the handle follows a virtual pointer (finer / coarser); Q snaps
+  const restorer = useHsvaRestorer(p);
   const pick = usePickDrag(
     (x, y, r, snap) => {
       const n = { ...c, ...discAt(x, y, r, c.h) };
       p.onChange(snap ? snapChannels(n, ['h', 's']) : n);
     },
-    { disabled: p.disabled, lifecycle: p },
+    { disabled: p.disabled, lifecycle: p, restorer },
   );
   // ← → hue, ↑ ↓ saturation; Shift = the snap interval, Alt = fine
   const keys = (e: KeyboardEvent) => {
