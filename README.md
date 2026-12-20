@@ -89,7 +89,7 @@ gesture:
   expression, the wheel, double-click reset, the letter keys and Space / Enter on toggles, clicks
   on recent colours.
 
-Inputs: `NumberField`, `VectorField` (a drag of any one component), `ColorPopover` (plane, hue and opacity strips, the H S V A fields),
+Inputs: `NumberField`, `VectorField` (a drag of any one component; `onDragStart(index)` / `onDragEnd(end, index)` name it), `ColorPopover` (plane, hue and opacity strips, the H S V A fields),
 `Switch` / `Checkbox` / `ToggleButton`, `Timecode`, `FramesField`, `Knob`, and the experimental
 colour inputs. `ColorField` has no drag of its own; with `picker` its popover's plane, hue strip
 and H S V fields bracket their drags the same way. The hooks `useDragValue` / `usePickDrag` take the same
@@ -151,7 +151,8 @@ strip, H S V fields and recent colours. Each change there calls `onChange`; a dr
 | T, Y, 1, P    | on     |
 | F, N, 0, M    | off    |
 
-A sideways drag on a Switch or Checkbox sets on (right) / off (left). With the `stroke` prop a
+Every toggle's button is the control height tall, so its hit area is a whole row; the Switch and
+Checkbox draw their smaller mark inside it. A sideways drag on a Switch or Checkbox sets on (right) / off (left). With the `stroke` prop a
 vertical drag across a column of toggles sets every row it sweeps to the first one's new state.
 A swipe and a stroke are drags (`onDragStart` / `onDragEnd`; a stroke is reported once, by the row
 where it started); a click toggles with `onChange` only.
