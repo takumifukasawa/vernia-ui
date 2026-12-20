@@ -81,7 +81,8 @@ gesture:
   drag's first `onChange`; Shift / Ctrl / Alt / Q mid-drag do not start another one. A press that
   ends as a click (click-to-type) calls neither.
 - `onDragEnd(end: DragEnd)` comes exactly once per `onDragStart`, after the drag's last `onChange`:
-  `'commit'` on release; `'cancel'` on Escape: the input first calls `onChange` with the start value
+  `'commit'` on release; `'cancel'` on Escape (on the colour planes, strips, wheels and discs too,
+  and a popover around them stays open): the input first calls `onChange` with the start value
   when the drag had changed it, otherwise only `onDragEnd('cancel')`; `'lost'` when the pointer
   capture is lost, the window loses focus, or the input unmounts mid-drag (the value stays as it
   is). The unmount case may arrive while the owner's own component is unmounting.
@@ -129,10 +130,13 @@ fields (`NumberField`: drag, step or type) and the recent colours. The hex text 
 
 `ColorField` is an opaque `#rrggbb` with one `onChange` per commit (Enter / blur), so one edit is
 one undo step. `invalidCommit="revert"` makes Enter / blur on text that is no colour show the value
-again instead of keeping the text. `picker` (experimental) makes its swatch open a popover like
+again instead of keeping the text; `onInvalidCommit(text)` hears such a commit (before the revert).
+`picker` (experimental) makes its swatch open a popover like
 `ColorPopover`'s without opacity: the colour it opened with, the eyedropper, the plane, the hue
 strip, H S V fields and recent colours. Each change there calls `onChange`; a drag is bracketed by
-`onDragStart` / `onDragEnd`.
+`onDragStart` / `onDragEnd`. Focus moving from the hex text to the swatch or the popover does not
+commit the text: a colour picked there replaces it, and when the popover closes without one, focus
+goes back to the text.
 
 | Where                         | Keys                                                                   |
 | ----------------------------- | ---------------------------------------------------------------------- |
@@ -141,6 +145,7 @@ strip, H S V fields and recent colours. Each change there calls `onChange`; a dr
 | popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: the snap interval, Alt: x0.1)   |
 | popover strips (hue, alpha)   | ← → (Shift: the snap interval, Alt: x0.1)                              |
 | while dragging in the popover | Ctrl x10 / Alt x0.1 (the handle leaves the pointer); Q snaps           |
+| while dragging in the popover | Escape: back to the colour before the press, the popover stays open    |
 | popover                       | Escape closes and restores the colour it opened with                   |
 
 ### Switch, Checkbox, ToggleButton

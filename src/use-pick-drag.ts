@@ -6,7 +6,9 @@
  * the owner to snap (`snap` in `set`; `snap` in the result shows the snap mark). Keys are read
  * mid-drag (window listeners during the drag only). `lifecycle` (DragLifecycleProps): the press
  * starts the drag (before its first set), the release ends it ('commit'), pointer cancel / lost
- * capture / window blur / unmount end it ('lost').
+ * capture / window blur / unmount end it ('lost'). With `restorer`, Escape mid-drag puts the value
+ * from before the press back and ends it ('cancel'); the Escape goes no further (a popover around
+ * the pick stays open).
  */
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { moveVirtualPointer, startVirtualPointer, type VirtualPointer } from './virtual-pointer';
@@ -23,6 +25,9 @@ export function usePickDrag(
     onPress?: (e: PointerEvent<HTMLElement>, r: DOMRect) => boolean;
     /** The owner's onDragStart / onDragEnd. */
     lifecycle?: DragLifecycleProps;
+    /** At the press: returns what Escape mid-drag calls to put the value from before the press
+     * back (it calls onChange only when the drag changed the value). */
+    restorer?: () => () => void;
   } = {},
 ) {
   const vp = useRef<VirtualPointer | null>(null);
@@ -35,15 +40,32 @@ export function usePickDrag(
     const v = vp.current;
     if (v && rect.current) setRef.current(v.eff.x, v.eff.y, rect.current, dragScale(held).snap);
   });
+  const escape = useRef<(() => void) | null>(null);
   const drop = () => {
     vp.current = null;
     keys.end();
+    escape.current?.();
+    escape.current = null;
   };
   const life = useDragLifecycle(opts.lifecycle ?? {}, drop);
   const end = (how: 'commit' | 'lost') => {
     drop();
     life.end(how);
   };
+  // Escape mid-drag (window, capture: before the popover's own Escape)
+  const listenEscape = (restore: () => void) => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !vp.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      drop();
+      restore();
+      life.end('cancel');
+    };
+    window.addEventListener('keydown', down, true);
+    escape.current = () => window.removeEventListener('keydown', down, true);
+  };
+  useEffect(() => () => escape.current?.(), []);
 
   const handlers = {
     onPointerDown(e: PointerEvent<HTMLElement>) {
@@ -55,6 +77,8 @@ export function usePickDrag(
       rect.current = r;
       vp.current = startVirtualPointer({ x: e.clientX, y: e.clientY });
       keys.begin(e);
+      escape.current?.();
+      if (opts.restorer) listenEscape(opts.restorer());
       life.start();
       set(e.clientX, e.clientY, r, dragScale(keys.current()).snap);
     },
