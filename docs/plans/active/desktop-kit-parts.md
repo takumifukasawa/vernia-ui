@@ -35,6 +35,17 @@ render-riff の desktop は、UI 部品（kit）を vernia-ui に置き換える
 - `size`（sm / md / lg）: 高さはテーマの `controlHeight` の 1 値にする（ガイドラインの 18 px）。Show（タッチ）の大きいボタンが要るときにテーマで大きくするか、props にするかを決める。
 - kit の variant のうち `ok` / `warn` / `caption` / `card`: render-riff の使用数が少ないか（`warn` 1 箇所、`ok` 0 箇所）、アプリ固有の見た目（`card`、`caption`）なので、kit の側で `className` を足して作る。要るとわかったら足す。
 
+### 0.3.1（ColorField）
+
+render-riff が kit の ColorField を vernia-ui の ColorField に置き換えたときに足りなかったもの（2026-12-20 の依頼）。
+
+| 追加                                 | 要点                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalidCommit?: 'keep' \| 'revert'` | Enter / blur で色にならない文字を確定したとき。既定 `keep` は今までどおり文字を残して invalid を出す。`revert` は値を表示し直す                                                                                                                                                        |
+| `picker?: boolean`（experimental）   | 見本がポップオーバーを開く。中身は ColorPopover から不透明度を除いたもの（開いたときの色と今の色、スポイト、平面、色相、H S V、最近の色）。変更は 1 回ごとに `onChange`、ドラッグは `onDragStart` / `onDragEnd` で挟む。HSV を部品の中に持ち、灰色や黒で色相と彩度が消えないようにする |
+
+ColorPopover の hex 欄（打鍵ごとに `onChange`）は変えない。確定ごとに 1 回の `onChange` が要るときは ColorField を使う。
+
 ### 0.4.0（portal とポップアップ）
 
 1. portal 先にテーマを届ける仕組み（下の「portal とテーマ」）。Knob の拡大表示もこれに載せる（`docs/tech-debt.md` の #1 を返済する）。
@@ -59,7 +70,9 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T4: Button / IconButton（`button.css`、theme の `control` / `controlHover` / `padding` / `font.weight` を使う）
 - [x] T5: VectorField
 - [x] T6: playground のページ、README の節、0.3.0 に上げる
-- [ ] T7: render-riff のセッションに 0.3.0 の内容を送る（済）。公開後にバージョンを送る
+- [x] T7: render-riff のセッションに 0.3.0 の内容を送る。公開後にバージョンを送る
+- [x] T8: ColorField の `picker` と `invalidCommit`（0.3.1。render-riff の依頼）
+- [ ] T9: 0.3.1 の公開後に render-riff のセッションへバージョンを送る
 
 ## 決定ログ
 
@@ -71,3 +84,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: 計画を書いた。render-riff の kit（`apps/desktop/src/renderer/src/kit/`）の Button、TextField、Checkbox、TimelineModeToggle と、render-riff での variant の使用数を読んだ。
 - 2026-12-20: T1〜T6 をブランチ `takumifukasawa/kit-basic-parts` で実装した（決定 0008、`src/button/`、`src/text/`、`src/vector/`、Checkbox の `mixed`、Segmented を `src/index.ts` へ、playground の Basics の節、README、`package.json` を 0.3.0）。`npm run check` は通った。main へのマージ・push・公開はユーザーの確認待ち。
 - 2026-12-20: ユーザーの依頼で VectorField に比率ロック（`lock`、`onLockChange`、`scaleLocked`）を足した。ドラッグは開始時のベクトルから拡大縮小し、開始時に 0 の成分を動かしたときはその成分だけ変える。
+- 2026-12-20: 0.3.0 を公開し、render-riff に伝えた。render-riff の依頼で ColorField に `picker` と `invalidCommit` を足した（ブランチ `takumifukasawa/colorfield-picker`、0.3.1）。`ColorPopover` から `Plane`、`SEED_RECENT`、`RECENT_LIMIT` を export し、`ChannelNumbers` に `channels` を足した（どれも内部の部品で、パッケージの export は増やしていない）。
