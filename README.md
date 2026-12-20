@@ -115,6 +115,8 @@ press it after the drag has started: Control + click is a right-click).
 
 A click without moving also types. On a ranged field a press away from the value line jumps there
 once the press moves; that jump is the drag's first `onChange` (after `onDragStart`).
+The ◂ ▸ step buttons appear on hover; a field 64 px wide or narrower does not show them, so its middle
+stays free for click-to-type (the drag and ↑ ↓ still step).
 
 ### ColorField, ColorPopover
 

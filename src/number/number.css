@@ -4,6 +4,9 @@
   position: relative;
   flex: 1 1 0;
   min-width: 0;
+  /* the narrow-field rule below queries the field's own width (nothing inside is position: fixed,
+     which this containment would re-anchor) */
+  container: vn-num / inline-size;
   height: var(--vn-control-height);
   border-radius: var(--vn-radius);
 }
@@ -130,6 +133,13 @@
 .vn-num-step:hover {
   background: var(--vn-control-hover);
   color: var(--vn-text);
+}
+/* a narrow field keeps its middle for click-to-type: the two 16 px ◂ ▸ would cover it, so they
+   are not shown; the drag and ↑ ↓ still step */
+@container vn-num (max-width: 64px) {
+  .vn-num-step {
+    display: none;
+  }
 }
 
 /* drag speed, inside the box (continuous): ticks along the bottom edge whose spacing
