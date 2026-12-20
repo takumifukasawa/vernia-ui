@@ -34,6 +34,8 @@ import {
   useDragKeys,
   fieldStateAttrs,
   type FieldStateProps,
+  useDragLifecycle,
+  type DragLifecycleProps,
 } from '../core';
 import { formatNumber, SCRUB_THRESHOLD_PX } from '../format';
 import {
@@ -57,19 +59,23 @@ const KEYS = keyNames(PLATFORM);
 
 export type FieldPosition = 'single' | 'start' | 'mid' | 'end';
 
-export type NumberFieldProps = FieldStateProps & {
-  /** Accessible name ("Position X"). */
-  label: string;
-  value: number;
-  spec: NumberSpec;
-  onChange: (v: number) => void;
-  /** The owner's snap button is on. */
-  snap?: boolean;
-  /** A short dim glyph inside the field on the left (an axis "X"). */
-  axis?: string;
-  /** Joined fields of a vector: which corners are round. */
-  position?: FieldPosition;
-};
+/** `onDragStart` / `onDragEnd` bracket a drag (DragLifecycleProps); the ranged field's jump to the
+ * pointer is the drag's first onChange. Arrow keys, the step buttons and a typed value call only
+ * onChange. */
+export type NumberFieldProps = FieldStateProps &
+  DragLifecycleProps & {
+    /** Accessible name ("Position X"). */
+    label: string;
+    value: number;
+    spec: NumberSpec;
+    onChange: (v: number) => void;
+    /** The owner's snap button is on. */
+    snap?: boolean;
+    /** A short dim glyph inside the field on the left (an axis "X"). */
+    axis?: string;
+    /** Joined fields of a vector: which corners are round. */
+    position?: FieldPosition;
+  };
 
 type Press = {
   id: number;
@@ -118,13 +124,18 @@ export function NumberField(p: NumberFieldProps) {
     const pr = press.current;
     if (pr?.moved) apply(pr, held);
   });
-
-  const finishDrag = (e: PointerEvent<HTMLDivElement>) => {
-    const pr = press.current;
-    if (!pr || pr.id !== e.pointerId) return null;
+  const drop = () => {
     press.current = null;
     keys.end();
     setDrag(null);
+  };
+  const life = useDragLifecycle(p, drop);
+
+  const finishDrag = (e: PointerEvent<HTMLDivElement>, end: 'commit' | 'lost' = 'lost') => {
+    const pr = press.current;
+    if (!pr || pr.id !== e.pointerId) return null;
+    drop();
+    life.end(end);
     return pr;
   };
 
@@ -156,6 +167,7 @@ export function NumberField(p: NumberFieldProps) {
     if (!pr.moved) {
       if (Math.abs(e.clientX - pr.x0) < SCRUB_THRESHOLD_PX) return;
       pr.moved = true;
+      life.start();
       if (pr.mode === 'absolute') {
         pr.v = valueAtX(spec, e.clientX, pr.rect) ?? pr.v;
         pr.x = e.clientX;
@@ -172,7 +184,7 @@ export function NumberField(p: NumberFieldProps) {
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const pr = finishDrag(e);
+    const pr = finishDrag(e, 'commit');
     if (pr && !pr.moved) setTyping(shown);
   };
 
@@ -189,10 +201,10 @@ export function NumberField(p: NumberFieldProps) {
       setTyping(shown);
     } else if (e.key === 'Escape' && press.current?.moved) {
       // cancel the drag: back to the value it started from
-      p.onChange(press.current.start);
-      press.current = null;
-      keys.end();
-      setDrag(null);
+      const start = press.current.start;
+      if (p.value !== start) p.onChange(start);
+      drop();
+      life.end('cancel');
     }
   };
 
@@ -287,8 +299,8 @@ export function NumberField(p: NumberFieldProps) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={finishDrag}
-        onLostPointerCapture={finishDrag}
+        onPointerCancel={(e) => finishDrag(e)}
+        onLostPointerCapture={(e) => finishDrag(e)}
         onKeyDown={onKeyDown}
         onKeyUp={(e) => {
           if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q') quickSnap.current = false;
