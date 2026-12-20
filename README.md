@@ -195,6 +195,9 @@ after `onDragStart`); elsewhere a drag starts after 3 px of travel.
 - `VectorField`: 2 to 4 joined NumberFields (Vector2 / 3 / 4). `value: readonly number[]`,
   `onChange(next, index)`, `spec` (one for all or one per component), `axes` (default X Y Z W),
   `snap`, `disabled`, `invalid`, `onDragStart` / `onDragEnd`. Each field is named `label` + its axis.
+  `lock` keeps the components' ratio: x 0.1, y 0.2 → moving x to 0.3 sets y to 0.6 (a drag scales
+  from the vector at its start; a component whose start is 0 changes alone). With `onLockChange` a
+  lock button sits at the row's end.
 
 ```tsx
 <VectorField

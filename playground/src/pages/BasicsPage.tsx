@@ -23,6 +23,8 @@ export function BasicsPage() {
   const [pos, setPos] = useState<number[]>([0, 1.2, -3.5]);
   const [uv, setUv] = useState<number[]>([0.5, 0.5]);
   const [quat, setQuat] = useState<number[]>([0, 0, 0, 1]);
+  const [scale, setScale] = useState<number[]>([0.1, 0.2, 0.3]);
+  const [lock, setLock] = useState(true);
   const [name, setName] = useState('Cube');
   const [rows, setRows] = useState<boolean[]>([true, false, true]);
   const [mode, setMode] = useState('dope');
@@ -89,6 +91,16 @@ export function BasicsPage() {
             value={pos}
             spec={{ step: 0.01, snap: 0.5, precision: 2 }}
             onChange={setPos}
+          />
+        </FieldRow>
+        <FieldRow label="Scale (lock)">
+          <VectorField
+            label="Scale"
+            value={scale}
+            spec={{ step: 0.01, snap: 0.1, precision: 2 }}
+            lock={lock}
+            onLockChange={setLock}
+            onChange={setScale}
           />
         </FieldRow>
         <FieldRow label="Quaternion">

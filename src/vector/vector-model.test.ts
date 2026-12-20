@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { axisAt, specAt, vectorPosition, withComponent } from './vector-model';
+import { axisAt, scaleLocked, specAt, vectorPosition, withComponent } from './vector-model';
 
 it('vectorPosition joins the fields: start, mid, end', () => {
   expect([0, 1, 2].map((i) => vectorPosition(i, 3))).toEqual(['start', 'mid', 'end']);
@@ -24,4 +24,20 @@ it('withComponent copies the vector with one component set', () => {
 it('axisAt: the owner’s glyphs, else X Y Z W', () => {
   expect([0, 1, 2, 3].map((i) => axisAt(undefined, i))).toEqual(['X', 'Y', 'Z', 'W']);
   expect(axisAt(['U', 'V'], 1)).toBe('V');
+});
+
+it('scaleLocked keeps the ratio of the base: x 0.1 → 0.3 takes y 0.2 → 0.6', () => {
+  expect(scaleLocked([0.1, 0.2, 0.4], 0, 0.3)).toEqual([0.3, 0.6, 1.2]);
+  expect(scaleLocked([0.1, 0.2], 1, -0.4)).toEqual([-0.2, -0.4]);
+});
+
+it('scaleLocked from the base: through 0 and back keeps the ratio', () => {
+  const base = [1, 2, 3];
+  expect(scaleLocked(base, 0, 0)).toEqual([0, 0, 0]);
+  expect(scaleLocked(base, 0, 2)).toEqual([2, 4, 6]);
+});
+
+it('scaleLocked: a base of 0 in the moved component changes only it; clamp holds the others', () => {
+  expect(scaleLocked([0, 2], 0, 1)).toEqual([1, 2]);
+  expect(scaleLocked([1, 2], 0, 3, (_j, x) => Math.min(x, 5))).toEqual([3, 5]);
 });

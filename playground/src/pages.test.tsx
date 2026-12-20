@@ -58,7 +58,9 @@ describe('playground pages render', () => {
     expect(host.querySelectorAll('.vn-btn').length).toBeGreaterThan(5);
     expect(host.querySelectorAll('input.vn-text').length).toBe(3);
     const groups = [...host.querySelectorAll('.vn-num-vector[role="group"]')];
-    expect(groups.map((g) => g.querySelectorAll('[role="spinbutton"]').length)).toEqual([2, 3, 4]);
+    expect(groups.map((g) => g.querySelectorAll('[role="spinbutton"]').length)).toEqual([
+      2, 3, 3, 4,
+    ]);
     expect(host.querySelector('[aria-checked="mixed"]')).not.toBeNull();
   });
 

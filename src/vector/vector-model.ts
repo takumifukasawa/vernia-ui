@@ -26,3 +26,21 @@ export function withComponent(value: readonly number[], i: number, v: number): n
 /** the axis glyph of component `i`: the owner's, else X Y Z W */
 export const axisAt = (axes: readonly string[] | undefined, i: number): string =>
   axes?.[i] ?? VECTOR_AXES[i] ?? String(i + 1);
+
+/**
+ * The vector with component `i` set to `v` and the others scaled by the same factor, so the
+ * ratios of `base` stay (a locked ratio). `base` is the vector when the change began (a drag's
+ * start), so a drag through 0 does not lose the ratio. A component whose base is 0 has no ratio
+ * to keep: then only it changes. `clamp` keeps each scaled component in its own range.
+ */
+export function scaleLocked(
+  base: readonly number[],
+  i: number,
+  v: number,
+  clamp: (j: number, x: number) => number = (_j, x) => x,
+): number[] {
+  const b = base[i]!;
+  if (b === 0) return withComponent(base, i, v);
+  const k = v / b;
+  return base.map((x, j) => (j === i ? v : clamp(j, Math.round(x * k * 1e6) / 1e6)));
+}
