@@ -91,7 +91,8 @@ gesture:
 
 Inputs: `NumberField`, `VectorField` (a drag of any one component), `ColorPopover` (plane, hue and opacity strips, the H S V A fields),
 `Switch` / `Checkbox` / `ToggleButton`, `Timecode`, `FramesField`, `Knob`, and the experimental
-colour inputs. `ColorField` has no drag. The hooks `useDragValue` / `usePickDrag` take the same
+colour inputs. `ColorField` has no drag of its own; with `picker` its popover's plane, hue strip
+and H S V fields bracket their drags the same way. The hooks `useDragValue` / `usePickDrag` take the same
 callbacks as `lifecycle`.
 
 ## Keys
@@ -126,13 +127,21 @@ has `EyeDropper` (the sample keeps the alpha), the plane, the hue and opacity st
 fields (`NumberField`: drag, step or type) and the recent colours. The hex text also takes a pasted
 `rgb()` / `rgba()` / `hsl()` / `hsla()` and shows it as hex once committed (`parseColor`).
 
-| Where                         | Keys                                                                 |
-| ----------------------------- | -------------------------------------------------------------------- |
-| hex text                      | Enter / blur commits, Escape reverts                                 |
-| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: the snap interval, Alt: x0.1) |
-| popover strips (hue, alpha)   | ← → (Shift: the snap interval, Alt: x0.1)                            |
-| while dragging in the popover | Ctrl x10 / Alt x0.1 (the handle leaves the pointer); Q snaps         |
-| popover                       | Escape closes and restores the colour it opened with                 |
+`ColorField` is an opaque `#rrggbb` with one `onChange` per commit (Enter / blur), so one edit is
+one undo step. `invalidCommit="revert"` makes Enter / blur on text that is no colour show the value
+again instead of keeping the text. `picker` (experimental) makes its swatch open a popover like
+`ColorPopover`'s without opacity: the colour it opened with, the eyedropper, the plane, the hue
+strip, H S V fields and recent colours. Each change there calls `onChange`; a drag is bracketed by
+`onDragStart` / `onDragEnd`.
+
+| Where                         | Keys                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| hex text                      | Enter / blur commits, Escape reverts                                   |
+| hex text, invalid on commit   | stays, marked invalid (`ColorField` `invalidCommit="revert"`: reverts) |
+| popover plane                 | ← → saturation, ↑ ↓ brightness (Shift: the snap interval, Alt: x0.1)   |
+| popover strips (hue, alpha)   | ← → (Shift: the snap interval, Alt: x0.1)                              |
+| while dragging in the popover | Ctrl x10 / Alt x0.1 (the handle leaves the pointer); Q snaps           |
+| popover                       | Escape closes and restores the colour it opened with                   |
 
 ### Switch, Checkbox, ToggleButton
 

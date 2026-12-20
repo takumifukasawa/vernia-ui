@@ -81,9 +81,11 @@ export const COLOR_KIND = defineKind<Hsva>({
     {
       id: 'G',
       name: 'Hex field',
-      note: 'ColorField: swatch + hex text for an opaque colour (rgb() / hsl() too). The swatch follows each valid keystroke; Enter / blur commits, Escape reverts.',
+      note: 'ColorField: swatch + hex text for an opaque colour (rgb() / hsl() too). The swatch follows each valid keystroke; Enter / blur commits (junk reverts with invalidCommit="revert"), Escape reverts. With picker the swatch opens a plane, a hue strip, H S V and recent colours.',
       Component: (p) => (
         <ColorField
+          picker
+          invalidCommit="revert"
           label={p.label}
           value={formatOpaqueHex(p.value)}
           onChange={(hex) => p.onChange({ ...hsvaFromHex(hex, p.value)!, a: p.value.a })}

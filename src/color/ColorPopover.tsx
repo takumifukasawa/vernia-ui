@@ -18,7 +18,8 @@ import {
   type RefObject,
 } from 'react';
 import { focusStepSize, usePickDrag, rowStateAttrs, placePopover } from '../core';
-import { NumberField, type FieldPosition } from '../number/NumberField';
+import { NumberField } from '../number/NumberField';
+import { vectorPosition } from '../vector/vector-model';
 import type { NumberSpec } from '../number/number-model';
 import { HexInput, SnapGlyph, Swatch, swatchStyle, type ColorInputProps } from './color-parts';
 import {
@@ -42,12 +43,13 @@ import {
   withChannelNumber,
   withSample,
   type Channel,
+  type ChannelSet,
   type Hsva,
 } from './color-model';
 
-const RECENT_LIMIT = 8;
+export const RECENT_LIMIT = 8;
 /** A few colours so the recent row is not empty on first open (until the user picks some). */
-const SEED_RECENT = ['#f5a524', '#0090ff', '#12a594', '#e5484d', '#ffffff', '#000000'];
+export const SEED_RECENT = ['#f5a524', '#0090ff', '#12a594', '#e5484d', '#ffffff', '#000000'];
 
 export function ColorPopover(p: ColorInputProps) {
   return (
@@ -216,7 +218,7 @@ export function PopoverShell(
   );
 }
 
-function Plane(p: ColorInputProps) {
+export function Plane(p: ColorInputProps) {
   const c = p.value;
   const pick = usePickDrag(
     (x, y, r, snap) => {
@@ -313,22 +315,22 @@ const NUMBER_SPECS: Record<Channel, NumberSpec> = Object.fromEntries(
   ]),
 ) as Record<Channel, NumberSpec>;
 
-const NUMBER_POSITIONS: FieldPosition[] = ['start', 'mid', 'mid', 'end'];
-
-/** H S V A as joined number fields: drag, step or type each channel (NumberField's rules). */
-export function ChannelNumbers(p: ColorInputProps) {
+/** H S V A (or `channels`) as joined number fields: drag, step or type each channel
+ * (NumberField's rules). */
+export function ChannelNumbers(p: ColorInputProps & { channels?: ChannelSet }) {
+  const channels = p.channels ?? CHANNELS;
   return (
     <div
       className="vn-num-vector vn-color-numbers"
       role="group"
       aria-label={`${p.label}: channels`}
     >
-      {CHANNELS.map((ch, i) => (
+      {channels.map((ch, i) => (
         <NumberField
           key={ch}
           label={`${p.label} ${CHANNEL_NAMES[ch]}`}
           axis={ch.toUpperCase()}
-          position={NUMBER_POSITIONS[i]}
+          position={vectorPosition(i, channels.length)}
           spec={NUMBER_SPECS[ch]}
           value={channelNumber(p.value, ch)}
           onChange={(n) => p.onChange(withChannelNumber(p.value, ch, n))}
