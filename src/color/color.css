@@ -201,14 +201,17 @@ button.vn-color-swatch[aria-expanded='true'] {
   background: var(--vn-input);
   color: var(--vn-text);
   line-height: 1.2;
-  cursor: ew-resize;
+  /* pressing opens the wheel that the drag turns */
+  cursor: grab;
   user-select: none;
   touch-action: none;
-  transition: background 140ms;
 }
 .vn-cdrag:hover,
 .vn-cdrag[data-dragging] {
   background: var(--vn-input-hover);
+}
+.vn-cdrag[data-wheel] {
+  cursor: grabbing;
 }
 .vn-cdrag:focus-visible {
   outline: var(--vn-ring-width) solid var(--vn-focus);
@@ -251,7 +254,6 @@ button.vn-color-swatch[aria-expanded='true'] {
   height: 2px;
   border-radius: 1px;
   opacity: 0.6;
-  transition: opacity 140ms;
 }
 .vn-cdrag-strip[data-channel='a'] {
   background-size:
@@ -270,6 +272,59 @@ button.vn-color-swatch[aria-expanded='true'] {
   border-radius: 1px;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: translate(-50%, -50%);
+}
+
+/* the hue wheel around the swatch while the field is pressed (fixed, takes no pointer) */
+.vn-cdrag-wheel {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+}
+.vn-cdrag-wheel-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.18),
+    0 8px 24px rgb(0 0 0 / 0.5);
+}
+.vn-cdrag-wheel-needle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.vn-cdrag-wheel-needle line {
+  stroke: #fff;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8));
+}
+/* the part the drag changes now is drawn thicker: the needle for hue, the dot for saturation */
+.vn-cdrag-wheel[data-channel='h'] .vn-cdrag-wheel-needle line {
+  stroke-width: 3px;
+}
+.vn-cdrag-wheel[data-channel='s'] .vn-cdrag-wheel-dot {
+  width: 14px;
+  height: 14px;
+}
+.vn-cdrag-wheel-swatch {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--vn-radius);
+  background-size:
+    auto,
+    auto,
+    8px 8px;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3px rgb(0 0 0 / 0.5);
   transform: translate(-50%, -50%);
 }
 
@@ -307,7 +362,6 @@ button.vn-color-swatch[aria-expanded='true'] {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
-  transition: transform 140ms;
 }
 .vn-cstrips-chevron[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -394,6 +448,25 @@ button.vn-color-swatch[aria-expanded='true'] {
   pointer-events: none;
 }
 
+/* ---------- ColorTriangle: hue ring around a turning triangle (inside the popover) ---------- */
+
+/* the box spans the triangle's circumcircle (TRIANGLE_RADIUS); it turns with the hue */
+.vn-ctri-triangle {
+  position: absolute;
+}
+/* the box is the triangle's circumcircle square: the focus is drawn on the triangle's edge instead */
+.vn .vn-ctri-triangle:focus-visible {
+  outline: none;
+}
+.vn-ctri-triangle canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vn-ctri-triangle:focus-visible canvas {
+  filter: drop-shadow(0 0 1px var(--vn-focus)) drop-shadow(0 0 1px var(--vn-focus));
+}
+
 /* ---------- ColorDisc: hue disc (inside the popover) ---------- */
 
 .vn-cwheel-disc {
@@ -404,35 +477,70 @@ button.vn-color-swatch[aria-expanded='true'] {
   outline-offset: 1px;
 }
 
-/* ColorStripsPopover's preview band (opened colour | current colour), 40px, no layout shift */
-.vn-cstrips-band {
+/* ---------- the popovers' head row: opened | current colour, and the eyedropper ---------- */
+
+.vn-color-head {
   display: flex;
-  height: 40px;
   flex: none;
+  gap: var(--vn-gap-related);
+  height: 24px;
+}
+.vn-color-compare {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   border-radius: var(--vn-radius);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
 }
-.vn-cstrips-band-old,
-.vn-cstrips-band-new {
+.vn-color-compare-old,
+.vn-color-compare-new {
   all: unset;
   position: relative;
   box-sizing: border-box;
   flex: 1 1 50%;
   min-width: 0;
+  background-size:
+    auto,
+    8px 8px;
 }
-.vn-cstrips-band-old {
+.vn-color-compare-old {
   cursor: pointer;
 }
-.vn-cstrips-band-old:hover,
-.vn-cstrips-band-old:focus-visible {
+.vn-color-compare-old:hover,
+.vn-color-compare-old:focus-visible {
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 85%);
 }
-.vn-cstrips-band-old i,
-.vn-cstrips-band-new i {
+.vn-color-compare-old i,
+.vn-color-compare-new i {
   position: absolute;
   inset: auto 0 0 0;
   height: 4px;
+}
+.vn-color-dropper {
+  all: unset;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  border-radius: var(--vn-radius);
+  background: var(--vn-input);
+  color: var(--vn-text-inert);
+  cursor: pointer;
+}
+.vn-color-dropper:hover {
+  background: var(--vn-input-hover);
+  color: var(--vn-text);
+}
+.vn-color-dropper:focus-visible {
+  outline: var(--vn-ring-width) solid var(--vn-focus);
+}
+.vn-color-dropper svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
 }
 
 /* ---------- narrow fields drop parts in a fixed order ----------

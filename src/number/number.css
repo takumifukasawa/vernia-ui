@@ -39,7 +39,6 @@
   cursor: ew-resize;
   user-select: none;
   touch-action: none;
-  transition: background 140ms;
 }
 .vn-num-box:hover,
 .vn-num[data-dragging] .vn-num-box {
@@ -112,7 +111,6 @@
   color: var(--vn-text-muted);
   opacity: 0;
   cursor: pointer;
-  transition: opacity 140ms;
 }
 .vn-num-step[data-side='dec'] {
   left: 0;

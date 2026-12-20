@@ -32,6 +32,7 @@ export type DragMove = {
   held: HeldKeys;
   press: DragPress;
   clientX: number;
+  clientY: number;
 };
 /** The live feedback: speed, the key part of it, Q, and how far the pointer moved sideways. */
 export type DragFeedback = {
@@ -59,6 +60,8 @@ export type DragValueOptions = {
   /** Control / Alt scale the speed and Shift freezes it (default true; false when Shift / Alt
    * pick a colour channel: then Control freezes). */
   scaleKeys?: boolean;
+  /** The drag starts after the threshold in any direction (default: sideways only). */
+  anyDirection?: boolean;
 };
 
 type Live = DragPress & {
@@ -126,7 +129,10 @@ export function useDragValue(h: DragValueHandlers, opts: DragValueOptions = {}) 
       const l = live.current;
       if (!l || l.id !== e.pointerId) return;
       if (!l.moved) {
-        if (Math.abs(e.clientX - l.x0) < DRAG_THRESHOLD_PX) return;
+        const travel = opts.anyDirection
+          ? Math.hypot(e.clientX - l.x0, e.clientY - l.y0)
+          : Math.abs(e.clientX - l.x0);
+        if (travel < DRAG_THRESHOLD_PX) return;
         l.moved = true;
         h.onDragStart?.(l, e.clientX);
         l.x = e.clientX;
@@ -141,6 +147,7 @@ export function useDragValue(h: DragValueHandlers, opts: DragValueOptions = {}) 
         held,
         press: l,
         clientX: e.clientX,
+        clientY: e.clientY,
       });
       l.x = e.clientX;
       setDrag(f);

@@ -177,10 +177,9 @@ describe('enlarged knob', () => {
     expect(zoomDiameter(32)).toBe(48);
   });
 
-  it('is centred on the knob, scaling from the knob size around its centre', () => {
+  it('is centred on the knob', () => {
     const z = placeZoom({ left: 100, top: 300, width: 24, height: 24 }, view);
-    expect(z).toMatchObject({ left: 92, top: 292, size: 40, originX: 20, originY: 20 });
-    expect(z.scale).toBeCloseTo(24 / 40);
+    expect(z).toMatchObject({ left: 92, top: 292, size: 40 });
     expect(z.numSide).toBe('below');
   });
 
@@ -196,15 +195,13 @@ describe('enlarged knob', () => {
     expect(at(900)).toBe('right');
   });
 
-  it('is shifted (not flipped) inside the viewport, the origin following the knob', () => {
+  it('is shifted (not flipped) inside the viewport', () => {
     const z = placeZoom({ left: 0, top: 0, width: 18, height: 18 }, view);
     expect(z.left).toBe(4);
     expect(z.top).toBe(4);
-    expect(z.originX).toBe(9 - 4);
     const r = placeZoom({ left: 990, top: 790, width: 32, height: 32 }, view);
     expect(r.left).toBe(1000 - 4 - 48);
     expect(r.top).toBe(800 - 4 - 48);
-    expect(r.left + r.originX).toBe(1006);
   });
 
   it('opens after 3 px of travel or a hold, not on a quick click', () => {

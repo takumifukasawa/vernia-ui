@@ -29,6 +29,23 @@ import {
   wheelSquarePoint,
   wheelZoneAt,
   withChannel,
+  channelNumber,
+  hslToHsv,
+  parseColor,
+  parseOpaqueColor,
+  withChannelNumber,
+  withSample,
+  planeKeyNudge,
+  placeDragWheel,
+  dragWheelNeedle,
+  DRAG_WHEEL_NEEDLE,
+  dragWheelMove,
+  triangleAt,
+  triangleContains,
+  triangleCorners,
+  trianglePoint,
+  TRIANGLE_RADIUS,
+  type Channel,
   type Hsva,
 } from './color-model';
 
@@ -267,5 +284,191 @@ describe('Q snap per channel', () => {
     expect(c.s).toBeCloseTo(0.4);
     expect(c.v).toBeCloseTo(0.6);
     expect(c.a).toBe(0.33);
+  });
+});
+
+describe('typed and pasted colours (parseColor)', () => {
+  const close = (c: Hsva | null, e: Hsva) => {
+    expect(c).not.toBeNull();
+    for (const k of ['h', 's', 'v', 'a'] as const) expect(c![k]).toBeCloseTo(e[k], 3);
+  };
+  it('reads hex like hsvaFromHex', () => {
+    close(parseColor('f00'), red);
+    close(parseColor('#ff000080'), { ...red, a: 0x80 / 255 });
+  });
+  it('reads rgb() and rgba(), comma or space separated, 0..255 or %', () => {
+    close(parseColor('rgb(255, 0, 0)'), red);
+    close(parseColor('rgba(255,0,0,0.5)'), { ...red, a: 0.5 });
+    close(parseColor('rgb(255 0 0 / 50%)'), { ...red, a: 0.5 });
+    close(parseColor('RGB(100% 0% 0%)'), red);
+  });
+  it('reads hsl() and hsla() with a hue in deg or turn', () => {
+    close(parseColor('hsl(120, 100%, 50%)'), { h: 120, s: 1, v: 1, a: 1 });
+    close(parseColor('hsl(0.5turn 100% 25% / 0.25)'), { h: 180, s: 1, v: 0.5, a: 0.25 });
+    // a grey in hsl() keeps the hue it was typed with
+    close(parseColor('hsl(200 0% 50%)'), { h: 200, s: 0, v: 0.5, a: 1 });
+  });
+  it('clamps out-of-range numbers and keeps the previous hue through a grey rgb()', () => {
+    close(parseColor('rgb(300 -5 0)'), red);
+    close(parseColor('rgb(128 128 128)', { h: 210, s: 0.5, v: 0.5, a: 1 }), {
+      h: 210,
+      s: 0,
+      v: 128 / 255,
+      a: 1,
+    });
+  });
+  it('rejects other text', () => {
+    for (const t of ['', 'red', 'rgb(1, 2)', 'rgb(1 2 3 4)', 'hsl(a b c)', 'rgb(1,2,3', '#12'])
+      expect(parseColor(t)).toBeNull();
+  });
+  it('gives an opaque #rrggbb for ColorField', () => {
+    expect(parseOpaqueColor('rgba(255, 0, 0, 0.2)')).toBe('#ff0000');
+    expect(parseOpaqueColor('ABC')).toBe('#aabbcc');
+    expect(parseOpaqueColor('nope')).toBeNull();
+  });
+  it('converts HSL to HSV', () => {
+    expect(hslToHsv(0, 1, 0.5)).toEqual({ h: 0, s: 1, v: 1 });
+    expect(hslToHsv(-90, 0, 0)).toEqual({ h: 270, s: 0, v: 0 });
+  });
+});
+
+describe('the eyedropper and the number fields', () => {
+  it('takes the sampled colour and keeps the alpha', () => {
+    expect(withSample({ h: 30, s: 0.2, v: 0.4, a: 0.3 }, '#ff0000')).toEqual({ ...red, a: 0.3 });
+    // a grey sample keeps the hue; a bad sample changes nothing
+    expect(withSample({ h: 30, s: 0.2, v: 0.4, a: 0.3 }, '#808080').h).toBe(30);
+    const c = { h: 30, s: 0.2, v: 0.4, a: 0.3 };
+    expect(withSample(c, 'x')).toBe(c);
+  });
+  it('shows hue in degrees and the rest in percent', () => {
+    const c = { h: 90, s: 0.25, v: 0.5, a: 0.75 };
+    expect(['h', 's', 'v', 'a'].map((ch) => channelNumber(c, ch as Channel))).toEqual([
+      90, 25, 50, 75,
+    ]);
+    expect(withChannelNumber(c, 'h', 180)).toEqual({ ...c, h: 180 });
+    expect(withChannelNumber(c, 'a', 150)).toEqual({ ...c, a: 1 });
+    expect(withChannelNumber(c, 's', 10).s).toBeCloseTo(0.1);
+  });
+});
+
+describe('arrow keys on the popover areas (planeKeyNudge)', () => {
+  const c: Hsva = { h: 90, s: 0.5, v: 0.5, a: 1 };
+  const key = (k: string, mods: { shiftKey?: boolean; altKey?: boolean } = {}) => ({
+    key: k,
+    shiftKey: false,
+    altKey: false,
+    metaKey: false,
+    ctrlKey: false,
+    ...mods,
+  });
+  it('steps 0.01, Shift the snap interval, Alt 0.001 (the shared focused-key rule)', () => {
+    expect(planeKeyNudge(c, key('ArrowRight'))!.s).toBeCloseTo(0.51);
+    expect(planeKeyNudge(c, key('ArrowDown', { shiftKey: true }))!.v).toBeCloseTo(0.4);
+    expect(planeKeyNudge(c, key('ArrowUp', { altKey: true }))!.v).toBeCloseTo(0.501);
+    expect(planeKeyNudge(c, key('Enter'))).toBeNull();
+  });
+  it('turns the hue on the disc by its snap interval (15°) and wraps', () => {
+    const n = planeKeyNudge({ ...c, h: 5 }, key('ArrowLeft', { shiftKey: true }), 'h', 's')!;
+    expect(n.h).toBeCloseTo(350);
+    expect(planeKeyNudge(c, key('ArrowUp'), 'h', 's')!.s).toBeCloseTo(0.51);
+  });
+});
+
+describe('the wheel shown while pressing ColorDragField', () => {
+  const view = { width: 800, height: 600 };
+  it('is centred on the swatch, and moved inside the viewport near an edge', () => {
+    expect(placeDragWheel({ x: 400, y: 300 }, view, 100)).toEqual({
+      left: 350,
+      top: 250,
+      size: 100,
+    });
+    expect(placeDragWheel({ x: 10, y: 595 }, view, 100)).toEqual({ left: 8, top: 492, size: 100 });
+  });
+  it('points the needle at the hue, past the rim (0 at the top, clockwise)', () => {
+    const up = dragWheelNeedle(0);
+    expect(up.x).toBeCloseTo(0.5);
+    expect(up.y).toBeCloseTo(0.5 - DRAG_WHEEL_NEEDLE);
+    const right = dragWheelNeedle(90);
+    expect(right.x).toBeCloseTo(0.5 + DRAG_WHEEL_NEEDLE);
+    expect(right.y).toBeCloseTo(0.5);
+    expect(dragWheelNeedle(-90).x).toBeCloseTo(0.5 - DRAG_WHEEL_NEEDLE);
+  });
+});
+
+describe('turning the pressed wheel (dragWheelMove)', () => {
+  const wheel = { left: 0, top: 0, size: 100 }; // centre (50, 50), radius 50
+  const c: Hsva = { h: 90, s: 0.5, v: 0.5, a: 1 };
+  it('turns the hue by the angle the pointer turned around the centre', () => {
+    // from the top to the right of the centre = +90°
+    expect(dragWheelMove(c, 'h', { x: 50, y: 0 }, { x: 100, y: 50 }, wheel, 200).h).toBeCloseTo(
+      180,
+    );
+    // across the top, from just left of it to just right of it: a small turn, not a 360° jump
+    const n = dragWheelMove({ ...c, h: 0 }, 'h', { x: 49, y: 0 }, { x: 51, y: 0 }, wheel, 200);
+    expect(n.h).toBeGreaterThan(0);
+    expect(n.h).toBeLessThan(5);
+    // anticlockwise wraps below 0
+    expect(
+      dragWheelMove({ ...c, h: 10 }, 'h', { x: 100, y: 50 }, { x: 50, y: 0 }, wheel, 200).h,
+    ).toBeCloseTo(280);
+  });
+  it('ignores moves at the centre, where the angle is not defined', () => {
+    expect(dragWheelMove(c, 'h', { x: 52, y: 50 }, { x: 100, y: 50 }, wheel, 200)).toBe(c);
+  });
+  it('changes saturation by the move away from the centre (radius = whole range)', () => {
+    expect(dragWheelMove(c, 's', { x: 60, y: 50 }, { x: 85, y: 50 }, wheel, 200).s).toBeCloseTo(1);
+    expect(dragWheelMove(c, 's', { x: 50, y: 90 }, { x: 50, y: 40 }, wheel, 200).s).toBe(0);
+  });
+  it('moves the other channels sideways at x1 over the field width', () => {
+    expect(dragWheelMove(c, 'v', { x: 0, y: 0 }, { x: 50, y: 30 }, wheel, 200).v).toBeCloseTo(0.75);
+  });
+});
+
+describe('hue triangle (ColorTriangle)', () => {
+  const box = { left: 0, top: 0, width: 200, height: 200 };
+  const px = (pt: { x: number; y: number }) => [pt.x * 200, pt.y * 200] as const;
+  it('points the pure corner at the hue; white 120° and black 240° clockwise from it', () => {
+    const t = triangleCorners(0);
+    expect(t.hue.x).toBeCloseTo(0.5);
+    expect(t.hue.y).toBeCloseTo(0.5 - TRIANGLE_RADIUS);
+    expect(t.white.x).toBeGreaterThan(0.5); // lower right
+    expect(t.black.x).toBeLessThan(0.5); // lower left
+    expect(triangleCorners(90).hue.x).toBeCloseTo(0.5 + TRIANGLE_RADIUS);
+  });
+  it('puts the pure colour, white and black at the corners', () => {
+    const t = triangleCorners(200);
+    expect(trianglePoint(200, 1, 1)).toEqual(t.hue);
+    const white = trianglePoint(200, 0, 1);
+    expect(white.x).toBeCloseTo(t.white.x);
+    expect(white.y).toBeCloseTo(t.white.y);
+    const black = trianglePoint(200, 0.7, 0);
+    expect(black.x).toBeCloseTo(t.black.x);
+    expect(black.y).toBeCloseTo(t.black.y);
+  });
+  it('reads back the s / v it drew', () => {
+    const prev: Hsva = { h: 200, s: 0.3, v: 0.4, a: 1 };
+    for (const [s, v] of [
+      [0.25, 0.6],
+      [1, 0.5],
+      [0, 0.2],
+      [0.8, 0.9],
+    ] as const) {
+      const r = triangleAt(...px(trianglePoint(200, s, v)), box, prev);
+      expect(r.s).toBeCloseTo(s, 4);
+      expect(r.v).toBeCloseTo(v, 4);
+    }
+  });
+  it('keeps the saturation at black and clamps a point outside to the nearest edge', () => {
+    const prev: Hsva = { h: 0, s: 0.42, v: 0.5, a: 1 };
+    expect(triangleAt(...px(triangleCorners(0).black), box, prev).s).toBe(0.42);
+    // far above the pure corner (hue 0 at the top): the pure colour
+    const r = triangleAt(100, 0, box, prev);
+    expect(r.s).toBeCloseTo(1);
+    expect(r.v).toBeCloseTo(1);
+  });
+  it('tells a press on the triangle from one beside it', () => {
+    expect(triangleContains(100, 100, box, 0)).toBe(true);
+    expect(triangleContains(100, 2, box, 0)).toBe(false);
+    expect(triangleContains(10, 100, box, 0)).toBe(false);
   });
 });

@@ -1,13 +1,13 @@
 /**
- * Parts shared by the colour inputs: the hex field (ColorField behaviour: the
- * value follows each valid keystroke, so the swatch previews live; Enter / blur commits, Escape
+ * Parts shared by the colour inputs: the hex field (ColorField behaviour: it also takes a pasted
+ * `rgb()` / `hsl()` (parseColor) and shows it as hex once committed; the value follows each valid keystroke, so the swatch previews live; Enter / blur commits, Escape
  * reverts, an invalid text shows the invalid state on Enter), the swatch (left half opaque, right
  * half with alpha over a checkerboard) and the drag feedback ticks of NumberField.
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { tickGap, type DragFeedback, rowStateAttrs, type FieldStateProps } from '../core';
 import { TextInput } from '../parts/TextInput';
-import { formatHex, formatOpaqueHex, hsvaFromHex, type Hsva } from './color-model';
+import { formatHex, formatOpaqueHex, parseColor, type Hsva } from './color-model';
 import { SnapIcon } from '../number/NumberField';
 
 export type ColorInputProps = FieldStateProps & {
@@ -35,7 +35,7 @@ export function HexInput(p: HexInputProps) {
   };
   const commit = (fromBlur: boolean) => {
     if (!draft) return finish();
-    if (hsvaFromHex(draft.text) !== null) return finish();
+    if (parseColor(draft.text) !== null) return finish();
     // invalid: Enter keeps the text and shows the state; blur falls back to the last valid value
     if (fromBlur) {
       p.onChange(draft.start);
@@ -56,7 +56,7 @@ export function HexInput(p: HexInputProps) {
         onChange={(e) => {
           const text = e.target.value;
           const start = draft?.start ?? p.value;
-          const c = hsvaFromHex(text, p.value);
+          const c = parseColor(text, p.value);
           if (c) p.onChange(c);
           setDraft({ text, start, invalid: false });
         }}

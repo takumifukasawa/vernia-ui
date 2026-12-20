@@ -7,29 +7,29 @@
  */
 import type { KeyboardEvent } from 'react';
 import { usePickDrag } from '../core';
-import { PickStrip, PopoverRow, RecentRow } from './ColorPopover';
+import { ChannelNumbers, PickStrip, PopoverHead, PopoverRow, RecentRow } from './ColorPopover';
 import { SnapGlyph, type ColorInputProps } from './color-parts';
 import { ChannelStrip } from './ColorStrips';
-import { discAt, discPoint, formatOpaqueHex, snapChannels } from './color-model';
+import { discAt, discPoint, formatOpaqueHex, planeKeyNudge, snapChannels } from './color-model';
 
 export function ColorDisc(p: ColorInputProps) {
   return (
     <PopoverRow {...p} name="open disc">
       {(q) => (
         <>
+          <PopoverHead {...q} />
           <Disc {...q} />
           <span className="vn-cstrips-strips" role="group" aria-label={q.label}>
             <ChannelStrip {...q} channel="v" />
           </span>
           <PickStrip {...q} channel="a" />
+          <ChannelNumbers {...q} />
           <RecentRow {...q} />
         </>
       )}
     </PopoverRow>
   );
 }
-
-const KEY_STEP = 0.01;
 
 function Disc(p: ColorInputProps) {
   const c = p.value;
@@ -41,16 +41,12 @@ function Disc(p: ColorInputProps) {
     },
     { disabled: p.disabled },
   );
+  // ← → hue, ↑ ↓ saturation; Shift = the snap interval, Alt = fine
   const keys = (e: KeyboardEvent) => {
-    const d = (e.shiftKey ? 10 : 1) * KEY_STEP;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      const n = (e.key === 'ArrowRight' ? d : -d) * 360;
-      p.onChange({ ...c, h: (((c.h + n) % 360) + 360) % 360 });
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      e.preventDefault();
-      p.onChange({ ...c, s: Math.min(1, Math.max(0, c.s + (e.key === 'ArrowUp' ? d : -d))) });
-    }
+    const n = planeKeyNudge(c, e, 'h', 's');
+    if (!n) return;
+    e.preventDefault();
+    p.onChange(n);
   };
   const pt = discPoint(c.h, c.s);
   const dim = 1 - c.v;

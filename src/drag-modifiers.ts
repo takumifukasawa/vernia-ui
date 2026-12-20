@@ -12,8 +12,9 @@
  *   during the drag only).
  * - Focused number field: Up / Down = +-1 step, Shift = +- snap step, Alt / Option = +-0.1 step,
  *   Cmd+= (Ctrl+= off macOS) = expression mode.
- * - Colour drag: Shift or H = hue, S = saturation, V = value, Alt or A = alpha, R / G / B = red /
- *   green / blue; the last held key wins, keyup falls back.
+ * - Colour drag: Shift or H = hue, Alt or V = value, Shift+Alt or S = saturation (the hue wheel:
+ *   Shift goes around, Alt changes the brightness, both change the radius), A = alpha, R / G / B =
+ *   red / green / blue; the last held key wins, keyup falls back.
  * - Per kind: Position X / 0 and Y / 1 constrain the axis; Angle A absolute, R relative, Shift or
  *   Q snap; Time H / M / S / F pick the unit, Q only the selected unit; Checkbox T Y 1 P = on,
  *   F N 0 M = off.
@@ -205,19 +206,29 @@ export const COLOR_CHANNEL_KEYS: Readonly<Record<string, ColorKeyChannel>> = {
   shift: 'h',
   h: 'h',
   s: 's',
+  alt: 'v',
   v: 'v',
-  alt: 'a',
   a: 'a',
   r: 'r',
   g: 'g',
   b: 'b',
 };
 
-/** The channel the last held channel key picks, or null (then the pointer's choice applies). */
+/** Shift and Alt together pick saturation (the wheel's radius, between hue and brightness). */
+const SATURATION_PAIR = ['shift', 'alt'] as const;
+
+/**
+ * The channel the last held channel key picks, or null (then the pointer's choice applies). Shift
+ * or Alt while the other one is held counts as Shift+Alt = saturation.
+ */
 export function heldColorChannel(held: HeldKeys): ColorKeyChannel | null {
   for (let i = held.length - 1; i >= 0; i--) {
-    const ch = COLOR_CHANNEL_KEYS[held[i]!];
-    if (ch) return ch;
+    const key = held[i]!;
+    const ch = COLOR_CHANNEL_KEYS[key];
+    if (!ch) continue;
+    const pair = SATURATION_PAIR as readonly string[];
+    if (pair.includes(key) && pair.every((k) => held.includes(k))) return 's';
+    return ch;
   }
   return null;
 }

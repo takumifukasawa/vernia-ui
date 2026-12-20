@@ -165,12 +165,14 @@ describe('numberFocusKey', () => {
 });
 
 describe('colour channel keys', () => {
-  it('maps Shift / H, S, V, Alt / A, R, G, B', () => {
+  it('maps Shift / H, Shift+Alt / S, Alt / V, A, R, G, B', () => {
     expect(heldColorChannel(['shift'])).toBe('h');
     expect(heldColorChannel(['h'])).toBe('h');
     expect(heldColorChannel(['s'])).toBe('s');
+    expect(heldColorChannel(['shift', 'alt'])).toBe('s');
+    expect(heldColorChannel(['alt', 'shift'])).toBe('s');
     expect(heldColorChannel(['v'])).toBe('v');
-    expect(heldColorChannel(['alt'])).toBe('a');
+    expect(heldColorChannel(['alt'])).toBe('v');
     expect(heldColorChannel(['a'])).toBe('a');
     expect(heldColorChannel(['r'])).toBe('r');
     expect(heldColorChannel(['g'])).toBe('g');
@@ -185,6 +187,20 @@ describe('colour channel keys', () => {
     h = up(h, letter('r'));
     expect(heldColorChannel(h)).toBeNull();
     expect(heldColorChannel(['q'])).toBeNull();
+  });
+  it('Shift+Alt: a later letter wins over it, releasing one of the pair falls back to the other', () => {
+    const both = { shiftKey: true, altKey: true };
+    let h = down([], SHIFT);
+    h = down(h, { ...ALT, shiftKey: true });
+    expect(heldColorChannel(h)).toBe('s');
+    h = down(h, letter('r', both));
+    expect(heldColorChannel(h)).toBe('r');
+    h = up(h, letter('r', both));
+    expect(heldColorChannel(h)).toBe('s');
+    h = up(h, { ...SHIFT_UP, altKey: true });
+    expect(heldColorChannel(h)).toBe('v');
+    h = up(h, ALT_UP);
+    expect(heldColorChannel(h)).toBeNull();
   });
 });
 

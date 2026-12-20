@@ -150,9 +150,6 @@ export function placeFader(
 
 // ---------- D: the knob enlarged in place ----------
 
-/** D's enlarged knob and F's large arc scale up / down over this long (ms); 0 under
- * prefers-reduced-motion. */
-export const KNOB_ZOOM_MS = 60;
 /** The overlay (A's fader, D's enlarged knob) opens after a move of this many px ... */
 export const KNOB_PRESS_PX = 3;
 /** ... or after the press has been held this long (ms), so a double-click never flashes it. */
@@ -229,11 +226,6 @@ export type ZoomPlacement = {
   left: number;
   top: number;
   size: number;
-  /** the knob's diameter / the enlarged one's: the scale the animation starts from / ends at */
-  scale: number;
-  /** the knob's centre inside the overlay (px), the animation's transform-origin */
-  originX: number;
-  originY: number;
   /** where the number goes: `below` / `above` (readout `below`; above when the bottom does not
    * fit), `right` / `left` (readout `beside`; left when the right does not fit) */
   numSide: 'below' | 'above' | 'right' | 'left';
@@ -268,9 +260,6 @@ export function placeZoom(
     left,
     top,
     size,
-    scale: knob.width / size,
-    originX: cx - left,
-    originY: cy - top,
     numSide,
   };
 }

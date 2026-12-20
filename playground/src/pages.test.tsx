@@ -32,6 +32,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * No words in a colour popover: the only text is the H S V A number fields' (an axis glyph, a
+ * number and its unit each, like NumberField's X Y Z).
+ */
+function expectOnlyNumbersText(pop: Element) {
+  const numbers = pop.querySelector('.vn-color-numbers');
+  expect(numbers).not.toBeNull();
+  expect(numbers!.textContent).toMatch(/^H\d+°S\d+%V\d+%A\d+%$/);
+  const rest = pop.cloneNode(true) as Element;
+  rest.querySelector('.vn-color-numbers')!.remove();
+  expect(rest.textContent).toBe('');
+}
+
 describe('playground pages render', () => {
   it('the NumberField page renders its fields and the snap button', () => {
     act(() => root.render(<NumberFieldPage />));
@@ -39,7 +52,7 @@ describe('playground pages render', () => {
     expect(host.querySelector('button[aria-pressed]')).not.toBeNull();
   });
 
-  it('the Inputs lab shows seven working colour variants and their Inspector rows', () => {
+  it('the Inputs lab shows eight working colour variants and their Inspector rows', () => {
     act(() => root.render(<InputsLabPage />));
     const kind = host.querySelector('section[data-kind="color"]')!;
     const cards = [...kind.querySelectorAll('.lab-variant')];
@@ -51,6 +64,7 @@ describe('playground pages render', () => {
       'E',
       'F',
       'G',
+      'H',
     ]);
     for (const c of cards) expect(c.closest('.lab-themed')).not.toBeNull();
     // A: swatch button that opens the popover + hex field
@@ -69,7 +83,7 @@ describe('playground pages render', () => {
     }
     // the Inspector-like rows: one row per variant; C is closed there
     const rows = kind.querySelector('[data-testid="lab-rows-color"]')!;
-    expect(rows.querySelectorAll('.pg-field')).toHaveLength(7);
+    expect(rows.querySelectorAll('.pg-field')).toHaveLength(8);
     expect(rows.querySelector('.vn-cstrips-strip')).toBeNull();
   });
 
@@ -81,7 +95,7 @@ describe('playground pages render', () => {
     ).not.toBeNull();
     const states = kind.querySelector('[data-testid="lab-states-color"]')!;
     const trios = [...states.querySelectorAll('.lab-state-trio')];
-    expect(trios).toHaveLength(7);
+    expect(trios).toHaveLength(8);
     for (const t of trios) {
       const cells = [...t.querySelectorAll('.lab-state-cell')];
       expect(cells.map((c) => c.getAttribute('data-state'))).toEqual([
@@ -169,6 +183,96 @@ describe('playground pages render', () => {
     expect(pop.closest('.lab-themed')).not.toBeNull();
     expect(pop.querySelectorAll('[role="slider"]')).toHaveLength(3);
     expect(pop.querySelectorAll('.vn-color-recent button').length).toBeGreaterThan(0);
+    // the head row (opened | current) and the H S V A numbers; no eyedropper without EyeDropper
+    expect(pop.querySelector('.vn-color-compare-old')).not.toBeNull();
+    expect(pop.querySelector('.vn-color-dropper')).toBeNull();
+    expect(pop.querySelectorAll('.vn-color-numbers .vn-num-box')).toHaveLength(4);
+    expectOnlyNumbersText(pop);
+  });
+
+  it('colour A: a key on the plane changes the colour, the opened half brings it back', () => {
+    act(() => root.render(<InputsLabPage />));
+    const card = host.querySelector('[data-variant="A"]')!;
+    act(() => card.querySelector<HTMLButtonElement>('button.vn-color-swatch')!.click());
+    const hex = () => card.querySelector<HTMLInputElement>('.vn-color-hex input')!.value;
+    const opened = hex();
+    const plane = card.querySelector<HTMLElement>('.vn-color-plane')!;
+    act(() => {
+      plane.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }),
+      );
+    });
+    expect(hex()).not.toBe(opened);
+    act(() => card.querySelector<HTMLButtonElement>('.vn-color-compare-old')!.click());
+    expect(hex()).toBe(opened);
+  });
+
+  it('colour A: the eyedropper appears with EyeDropper and keeps the alpha', async () => {
+    const w = window as unknown as { EyeDropper?: unknown };
+    w.EyeDropper = class {
+      open() {
+        return Promise.resolve({ sRGBHex: '#00ff00' });
+      }
+    };
+    try {
+      act(() => root.render(<InputsLabPage />));
+      const card = host.querySelector('[data-variant="A"]')!;
+      act(() => card.querySelector<HTMLButtonElement>('button.vn-color-swatch')!.click());
+      const alpha = card.querySelector<HTMLInputElement>('.vn-color-hex input')!.value.slice(7);
+      await act(async () => {
+        card.querySelector<HTMLButtonElement>('.vn-color-dropper')!.click();
+        await Promise.resolve();
+      });
+      expect(card.querySelector<HTMLInputElement>('.vn-color-hex input')!.value).toBe(
+        `#00ff00${alpha}`,
+      );
+    } finally {
+      delete w.EyeDropper;
+    }
+  });
+
+  it('colour B draws the hue wheel around the swatch while pressed', () => {
+    act(() => root.render(<InputsLabPage />));
+    const field = host.querySelector<HTMLElement>('[data-variant="B"] .vn-cdrag')!;
+    // jsdom has no PointerEvent: a MouseEvent of the pointer type reaches React's handlers
+    const send = (type: string) =>
+      act(() => {
+        field.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, button: 0, clientX: 40, clientY: 5 }),
+        );
+      });
+    expect(document.querySelector('.vn-cdrag-wheel')).toBeNull();
+    send('pointerdown');
+    const wheel = field.querySelector('.vn-cdrag-wheel')!;
+    expect(wheel).not.toBeNull();
+    expect(wheel.getAttribute('data-channel')).toBe('h');
+    expect(wheel.querySelector('.vn-cdrag-wheel-needle line')).not.toBeNull();
+    expect(wheel.textContent).toBe('');
+    send('pointerup');
+    expect(document.querySelector('.vn-cdrag-wheel')).toBeNull();
+  });
+
+  it('colour B: moving the pointer around the wheel turns the hue', () => {
+    act(() => root.render(<InputsLabPage />));
+    const field = host.querySelector<HTMLElement>('[data-variant="B"] .vn-cdrag')!;
+    const send = (type: string, x: number, y: number) =>
+      act(() => {
+        field.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }),
+        );
+      });
+    const text = () => field.querySelector('.vn-cdrag-text')!.textContent;
+    const before = text();
+    send('pointerdown', 100, 5);
+    const w = field.querySelector<HTMLElement>('.vn-cdrag-wheel')!;
+    const cx = parseFloat(w.style.left) + parseFloat(w.style.width) / 2;
+    const cy = parseFloat(w.style.top) + parseFloat(w.style.height) / 2;
+    for (let deg = 0; deg <= 90; deg += 15) {
+      const rad = (deg * Math.PI) / 180;
+      send('pointermove', cx + Math.sin(rad) * 60, cy - Math.cos(rad) * 60);
+    }
+    expect(text()).not.toBe(before);
+    send('pointerup', cx + 60, cy);
   });
 
   it('colour D opens the strips, E the hue wheel and F the hue disc in the popover', () => {
@@ -176,6 +280,7 @@ describe('playground pages render', () => {
     for (const [v, sel, n] of [
       ['D', '.vn-cstrips-strip[role="slider"]', 4],
       ['E', '.vn-cwheel [role="slider"]', 2],
+      ['H', '.vn-ctri [role="slider"]', 2],
       [
         'F',
         '.vn-cwheel-disc[role="slider"], .vn-cstrips-strip[role="slider"], .vn-color-pick-strip',
@@ -189,7 +294,7 @@ describe('playground pages render', () => {
       expect(pop.closest('.lab-themed')).not.toBeNull();
       expect(pop.querySelectorAll(sel)).toHaveLength(n);
       expect(pop.querySelectorAll('.vn-color-recent button').length).toBeGreaterThan(0);
-      expect(pop.textContent).toBe('');
+      expectOnlyNumbersText(pop);
     }
   });
 

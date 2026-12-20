@@ -7,11 +7,14 @@
  * A press starts on the ring or the square and the drag stays on that part.
  */
 import { useRef, type KeyboardEvent } from 'react';
-import { usePickDrag } from '../core';
-import { PickStrip, PopoverRow, RecentRow } from './ColorPopover';
+import { focusStepSize, usePickDrag } from '../core';
+import { ChannelNumbers, PickStrip, PopoverHead, PopoverRow, RecentRow } from './ColorPopover';
 import { SnapGlyph, type ColorInputProps } from './color-parts';
 import {
+  channelKeyStep,
   formatOpaqueHex,
+  nudgeChannel,
+  planeKeyNudge,
   snapChannels,
   wheelHueAt,
   wheelHuePoint,
@@ -26,8 +29,10 @@ export function ColorWheel(p: ColorInputProps) {
     <PopoverRow {...p} name="open wheel">
       {(q) => (
         <>
+          <PopoverHead {...q} />
           <Wheel {...q} />
           <PickStrip {...q} channel="a" />
+          <ChannelNumbers {...q} />
           <RecentRow {...q} />
         </>
       )}
@@ -35,7 +40,6 @@ export function ColorWheel(p: ColorInputProps) {
   );
 }
 
-const KEY_STEP = 0.01;
 const pct = (t: number) => `${t * 100}%`;
 
 function Wheel(p: ColorInputProps) {
@@ -68,29 +72,18 @@ function Wheel(p: ColorInputProps) {
 
   const hp = wheelHuePoint(c.h);
   const sp = wheelSquarePoint(c.s, c.v);
+  // ← ↓ / → ↑ turn the hue; Shift = the snap interval (15°), Alt = fine
   const hueKeys = (e: KeyboardEvent) => {
-    const d = (e.shiftKey ? 10 : 1) * KEY_STEP * 360;
-    const n =
-      e.key === 'ArrowRight' || e.key === 'ArrowUp'
-        ? d
-        : e.key === 'ArrowLeft' || e.key === 'ArrowDown'
-          ? -d
-          : 0;
-    if (!n) return;
+    const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!dir) return;
     e.preventDefault();
-    p.onChange({ ...c, h: (((c.h + n) % 360) + 360) % 360 });
+    p.onChange(nudgeChannel(c, 'h', dir * channelKeyStep('h', focusStepSize(e))));
   };
   const svKeys = (e: KeyboardEvent) => {
-    const d = (e.shiftKey ? 10 : 1) * KEY_STEP;
-    const k: Record<string, Partial<typeof c>> = {
-      ArrowLeft: { s: Math.max(0, c.s - d) },
-      ArrowRight: { s: Math.min(1, c.s + d) },
-      ArrowUp: { v: Math.min(1, c.v + d) },
-      ArrowDown: { v: Math.max(0, c.v - d) },
-    };
-    if (!k[e.key]) return;
+    const n = planeKeyNudge(c, e);
+    if (!n) return;
     e.preventDefault();
-    p.onChange({ ...c, ...k[e.key] });
+    p.onChange(n);
   };
 
   return (

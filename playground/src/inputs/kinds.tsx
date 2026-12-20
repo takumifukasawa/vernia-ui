@@ -1,6 +1,7 @@
 /**
  * The kinds of value in the Inputs lab and their inputs (variants). Adding a kind = one more
  * `defineKind(...)` entry in INPUT_KINDS. Experimental inputs come from `vernia-ui/experimental`.
+ * Colour: A (ColorPopover) is the first candidate; it is already listed first.
  */
 import {
   Checkbox,
@@ -20,6 +21,7 @@ import {
 import {
   ColorDisc,
   ColorDragField,
+  ColorTriangle,
   ColorStrips,
   ColorStripsPopover,
   ColorWheel,
@@ -42,14 +44,14 @@ export const COLOR_KIND = defineKind<Hsva>({
   variants: [
     {
       id: 'A',
-      name: 'Popover picker',
-      note: 'Swatch opens plane + hue + opacity + recent. Type in the hex field.',
+      name: 'Popover picker (first candidate)',
+      note: 'Swatch opens the opened | current colour (press the left half to go back) + eyedropper, plane + hue + opacity, H S V A numbers and recent. The hex field also takes rgb() / hsl().',
       Component: ColorPopover,
     },
     {
       id: 'B',
       name: 'Drag in the field (experimental)',
-      note: 'Drag sideways = the bright strip at the right; press a strip to pick it. Up / down = speed. Click = type.',
+      note: 'Press: a hue wheel opens around the swatch (needle = hue, dot = saturation). Drag around its centre to turn the hue, away from / towards it for saturation (Shift+Alt). Alt = brightness (sideways). Press a strip at the right to pick it. Click = type.',
       Component: ColorDragField,
     },
     {
@@ -61,25 +63,25 @@ export const COLOR_KIND = defineKind<Hsva>({
     {
       id: 'D',
       name: 'Strips in a popover (experimental)',
-      note: "Swatch opens C's strips + recent colours in A's popover; the row stays one line.",
+      note: "Swatch opens C's strips in A's popover (with A's head row, numbers and recent colours); the row stays one line.",
       Component: ColorStripsPopover,
     },
     {
       id: 'E',
       name: 'Hue wheel (experimental)',
-      note: 'Swatch opens a hue ring around a saturation / brightness square, an opacity strip and recent colours.',
+      note: "Swatch opens A's head row, a hue ring around a saturation / brightness square, an opacity strip, the numbers and recent colours.",
       Component: ColorWheel,
     },
     {
       id: 'F',
       name: 'Hue disc (experimental)',
-      note: 'Swatch opens one filled disc (angle = hue, centre to edge = saturation), a brightness strip, an opacity strip and recent colours.',
+      note: "Swatch opens A's head row, one filled disc (angle = hue, centre to edge = saturation), a brightness strip, an opacity strip, the numbers and recent colours.",
       Component: ColorDisc,
     },
     {
       id: 'G',
       name: 'Hex field',
-      note: 'ColorField: swatch + hex text for an opaque colour. The swatch follows each valid keystroke; Enter / blur commits, Escape reverts.',
+      note: 'ColorField: swatch + hex text for an opaque colour (rgb() / hsl() too). The swatch follows each valid keystroke; Enter / blur commits, Escape reverts.',
       Component: (p) => (
         <ColorField
           label={p.label}
@@ -89,6 +91,12 @@ export const COLOR_KIND = defineKind<Hsva>({
           invalid={p.invalid}
         />
       ),
+    },
+    {
+      id: 'H',
+      name: 'Hue triangle (experimental)',
+      note: "E with a triangle inside the ring: its corners are the pure hue, white and black, and it turns so the pure corner points at the hue. Swatch opens it with A's head row, an opacity strip, the numbers and recent colours.",
+      Component: ColorTriangle,
     },
   ],
 });
