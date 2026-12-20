@@ -22,7 +22,13 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react';
-import { fieldStateAttrs, type FieldStateProps, checkboxKey } from '../core';
+import {
+  fieldStateAttrs,
+  type FieldStateProps,
+  checkboxKey,
+  useDragLifecycle,
+  type DragLifecycleProps,
+} from '../core';
 import { SCRUB_THRESHOLD_PX } from '../format';
 import {
   easeToward,
@@ -44,15 +50,19 @@ export type StrokeRow = {
   end: () => void;
 };
 
-export type ToggleProps = FieldStateProps & {
-  label: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-  /** compact, inside a row */
-  inRow?: boolean;
-  /** this toggle's part in a stroke column (see applyStroke / rowAtY in toggle-model.ts) */
-  stroke?: StrokeRow;
-};
+/** `onDragStart` / `onDragEnd` (DragLifecycleProps) bracket a sideways swipe (Switch, Checkbox)
+ * and a stroke: the row where the stroke's press started reports it, once for the whole sweep. A
+ * click, Space / Enter and the letter keys call only onChange. */
+export type ToggleProps = FieldStateProps &
+  DragLifecycleProps & {
+    label: string;
+    value: boolean;
+    onChange: (v: boolean) => void;
+    /** compact, inside a row */
+    inRow?: boolean;
+    /** this toggle's part in a stroke column (see applyStroke / rowAtY in toggle-model.ts) */
+    stroke?: StrokeRow;
+  };
 
 type Press = {
   id: number;
@@ -73,18 +83,26 @@ function useToggleGesture(p: ToggleProps, swipe: boolean) {
   /** the knob's place while a swipe moves it (0..1), else null (it sits at the value's end) */
   const [knob, setKnob] = useState<number | null>(null);
 
-  const finish = (e: PointerEvent<HTMLElement>) => {
+  const drop = () => {
     const pr = press.current;
-    if (!pr || pr.id !== e.pointerId) return null;
     press.current = null;
     setKnob(null);
-    if (pr.stroking) p.stroke?.end();
+    if (pr?.stroking) p.stroke?.end();
+    return pr;
+  };
+  const life = useDragLifecycle(p, drop);
+  const finish = (e: PointerEvent<HTMLElement>, how: 'commit' | 'lost' = 'lost') => {
+    const pr = press.current;
+    if (!pr || pr.id !== e.pointerId) return null;
+    drop();
+    life.end(how);
     return pr;
   };
   const beginStroke = (pr: Press, state: boolean) => {
     if (pr.stroking || !p.stroke) return;
     pr.stroking = true;
     setKnob(null);
+    life.start();
     p.stroke.begin(state);
   };
 
@@ -118,6 +136,7 @@ function useToggleGesture(p: ToggleProps, swipe: boolean) {
           // a stroke: the first row takes the other state, the rows swept take the same
           beginStroke(pr, !pr.start);
         } else if (pr.axis === 'x' && swipe && !pr.stroking) {
+          life.start();
           const s = swipeState(dx, SCRUB_THRESHOLD_PX);
           const now = s ?? pr.start;
           if (now !== p.value) p.onChange(now);
@@ -128,13 +147,13 @@ function useToggleGesture(p: ToggleProps, swipe: boolean) {
         if (pr.stroking) p.stroke?.move(e.clientY);
       },
       onPointerUp(e: PointerEvent<HTMLElement>) {
-        const pr = finish(e);
+        const pr = finish(e, 'commit');
         if (!pr || pr.stroking) return;
         if (pr.axis === 'x' && swipe) return; // the swipe already set the value
         p.onChange(!pr.start);
       },
-      onPointerCancel: finish,
-      onLostPointerCapture: finish,
+      onPointerCancel: (e: PointerEvent<HTMLElement>) => finish(e),
+      onLostPointerCapture: (e: PointerEvent<HTMLElement>) => finish(e),
       onClick(e: MouseEvent<HTMLElement>) {
         // pointer presses are handled above; a click from Space / Enter has detail 0
         if (e.detail === 0 && !p.disabled) p.onChange(!p.value);
