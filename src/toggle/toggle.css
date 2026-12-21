@@ -60,15 +60,33 @@
    and the release moves it back to the value's end. Toggle.tsx moves and stretches the knob
    per frame, so there is no CSS transition; reduced motion leaves only this position. */
 .vn .vn-toggle-switch {
+  /* a thinner border than the checkbox's: the track is 4 px shorter than the row */
+  --vn-toggle-pad: 2px;
   --vn-toggle-h: calc(var(--vn-control-height) - 2 * var(--vn-toggle-pad));
   --vn-toggle-k: 0;
   width: calc(var(--vn-toggle-h) * 1.8);
   height: var(--vn-control-height);
   border-block: var(--vn-toggle-pad) solid transparent;
-  border-radius: 999px;
+  /* the fill is the padding box: with a border only above and below, a round 999px would leave its
+     corners elliptical (rx = h/2 + pad wide, ry = h/2 tall). The outer radius is h/2 across and
+     h/2 + pad down, so the inner ends are half circles: a capsule, concentric with the knob. */
+  border-radius: calc(var(--vn-toggle-h) / 2) / calc(var(--vn-control-height) / 2);
 }
 .vn .vn-toggle-switch[data-on] {
   --vn-toggle-k: 1;
+}
+/* An outline follows the border box's elliptical corners, so the switch draws its focus ring
+   itself: 1 px outside the track, its corners circles concentric with the track's ends. */
+.vn .vn-toggle-switch:is(:focus-visible, [data-force~='focus-visible']) {
+  outline: none;
+}
+.vn .vn-toggle-switch:is(:focus-visible, [data-force~='focus-visible'])::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1px - var(--vn-ring-width));
+  border: var(--vn-ring-width) solid var(--vn-focus);
+  border-radius: calc(var(--vn-toggle-h) / 2 + 1px + var(--vn-ring-width));
+  pointer-events: none;
 }
 .vn-toggle-knob {
   position: absolute;
