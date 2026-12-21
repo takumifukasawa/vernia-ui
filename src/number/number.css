@@ -44,6 +44,7 @@
   touch-action: none;
 }
 .vn-num-box:hover,
+:is(.vn-num, .vn-num-vector)[data-force~='hover'] .vn-num-box,
 .vn-num[data-dragging] .vn-num-box {
   background: var(--vn-input-hover);
 }
@@ -127,7 +128,9 @@
   height: 8px;
   fill: currentColor;
 }
-.vn-num:hover:not([data-dragging]) .vn-num-step {
+.vn-num:hover:not([data-dragging]) .vn-num-step,
+.vn-num-vector[data-force~='hover'] .vn-num:not([data-dragging]) .vn-num-step,
+.vn-num[data-force~='hover']:not([data-dragging]) .vn-num-step {
   opacity: 1;
 }
 .vn-num-step:hover {

@@ -64,6 +64,9 @@ describe('playground pages render', () => {
     expect(host.querySelector('[aria-checked="mixed"]')).not.toBeNull();
     expect(host.querySelector('.vn-toggle-text')!.textContent).toBe('Loop playback');
     expect(host.querySelector<HTMLElement>('.vn-seg-item')!.title).toMatch(/^Dope sheet/);
+    const seek = host.querySelector('[role="slider"][aria-label="Seek"]')!;
+    expect(seek.getAttribute('aria-valuetext')).toBe('0:12');
+    expect(host.querySelector('[aria-label="Exposure"]')!.textContent).toBe('1.00EV');
   });
 
   it('the Inputs lab shows eight working colour variants and their Inspector rows', () => {

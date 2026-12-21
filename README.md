@@ -113,10 +113,19 @@ press it after the drag has started: Control + click is a right-click).
 | Escape                   | cancel: back to the start value                        |
 | **Focused**              |                                                        |
 | ↑ ↓                      | ±1 step (Shift: ± the snap step, Alt: ±0.1 step)       |
+| PageUp / PageDown        | ±10 steps (a tenth of a range)                         |
+| Home / End               | min / max (when the spec has it)                       |
 | Enter, or Cmd+=          | type a number or an expression in `x` (Enter / Escape) |
 
 A click without moving also types. On a ranged field a press away from the value line jumps there
 once the press moves; that jump is the drag's first `onChange` (after `onDragStart`).
+
+`typed={false}` makes a seek bar: no typing (click, Enter and Cmd+= do nothing to the text), a
+click without moving on a ranged field sets the value under the pointer (one `onChange`, no
+`onDragStart`), and the field's role is `slider`. `valueText(v)` gives `aria-valuetext` ("1:23").
+`spec.fixedPrecision` shows every one of `precision` decimals (1.00, not 1). `data-*` props go on
+the field's root (`VectorField`: its group); `data-force="hover"` draws the hover state (the fill
+and the ◂ ▸ buttons) without a pointer, like the other parts.
 The ◂ ▸ step buttons appear on hover; a field 64 px wide or narrower does not show them, so its middle
 stays free for click-to-type (the drag and ↑ ↓ still step).
 

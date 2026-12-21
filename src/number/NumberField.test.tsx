@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from 'vitest';
 import { dragX, fire, key, lifecycleLog, mount, pointer, type Mounted } from '../test-dom';
-import { NumberField } from './NumberField';
+import { NumberField, type NumberFieldProps } from './NumberField';
 import type { NumberSpec } from './number-model';
 
 const FREE: NumberSpec = { step: 1, snap: 1, precision: 0 };
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 /** A field whose value follows onChange; the log records the lifecycle in order. */
-function field(spec: NumberSpec, value: number) {
+function field(spec: NumberSpec, value: number, extra: Partial<NumberFieldProps> = {}) {
   const l = lifecycleLog<number>();
   let v = value;
   const node = () => (
@@ -29,10 +29,13 @@ function field(spec: NumberSpec, value: number) {
       }}
       onDragStart={l.onDragStart}
       onDragEnd={l.onDragEnd}
+      {...extra}
     />
   );
   m = mount(node());
-  const box = m.host.querySelector('[role="spinbutton"]')!;
+  const box = m.host.querySelector('[role="spinbutton"], [role="slider"]')!;
+  // a 100 px wide box at x 0..100
+  (box as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 100, 18);
   return { log: l.log, box, host: m.host };
 }
 
@@ -125,4 +128,56 @@ it('modifier keys mid-drag do not start another drag', () => {
   pointer(box, 'pointermove', 70);
   pointer(box, 'pointerup', 70);
   expect([starts(log), ends(log)]).toEqual([1, 1]);
+});
+
+it('typed={false}: a click sets the value under the pointer, no text, no lifecycle; the box is a slider', () => {
+  const { log, box, host } = field(RANGED, 10, { typed: false });
+  expect(box.getAttribute('role')).toBe('slider');
+  pointer(box, 'pointerdown', 70);
+  pointer(box, 'pointerup', 70);
+  expect(log).toEqual(['change 70']);
+  expect(host.querySelector('input')).toBeNull();
+  key(box, 'Enter');
+  key(box, '=', { metaKey: true, ctrlKey: true });
+  expect(host.querySelector('input')).toBeNull();
+  // a drag still brackets its changes
+  dragX(box, 30, [40, 50]);
+  expect(log.slice(1)[0]).toBe('start');
+  expect(log.at(-1)).toBe('end commit');
+});
+
+it('typed={false} with snap: the click lands on the snap interval', () => {
+  const { log, box } = field({ ...RANGED, snap: 25 }, 10, { typed: false, snap: true });
+  pointer(box, 'pointerdown', 62);
+  pointer(box, 'pointerup', 62);
+  expect(log).toEqual(['change 50']);
+});
+
+it('a click still opens the text by default', () => {
+  const { box, host } = field(RANGED, 10);
+  pointer(box, 'pointerdown', 70);
+  pointer(box, 'pointerup', 70);
+  expect(host.querySelector('input')).not.toBeNull();
+});
+
+it('Home / End go to min / max; PageUp / PageDown move ten steps', () => {
+  const { log, box } = field(RANGED, 50);
+  key(box, 'Home');
+  key(box, 'End');
+  key(box, 'PageDown');
+  key(box, 'PageUp');
+  expect(log).toEqual(['change 0', 'change 100', 'change 90', 'change 100']);
+});
+
+it('valueText sets aria-valuetext', () => {
+  const { box } = field(RANGED, 42, { valueText: (v) => `${v} percent` });
+  expect(box.getAttribute('aria-valuetext')).toBe('42 percent');
+});
+
+it('fixedPrecision shows every decimal; data-* lands on the root for data-force', () => {
+  const { box, host } = field({ ...FREE, precision: 2, fixedPrecision: true }, 1, {
+    'data-force': 'hover',
+  });
+  expect(box.textContent).toBe('1.00');
+  expect(host.querySelector('.vn-num')!.getAttribute('data-force')).toBe('hover');
 });

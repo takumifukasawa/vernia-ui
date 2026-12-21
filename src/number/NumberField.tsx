@@ -8,7 +8,8 @@
  *   spacing follows the speed (denser = faster) slides with the drag, and a thin gauge at the right
  *   end shows log10(speed) with a marker (centre notch = x1, top = x100, bottom = x0.01);
  * - a press away from the value line of a ranged field jumps to the pointer;
- * - a click without moving = typing, with a leading ƒ (expressions in `x`);
+ * - a click without moving = typing, with a leading ƒ (expressions in `x`); with `typed={false}`
+ *   there is no typing: a click on a ranged field sets the value under the pointer (a seek bar);
  * - snap: the owner's magnet button (`snap`), or Q held while dragging; snap ticks on a bar.
  * Control / Alt / Shift / Q / ↑ ↓ are shortcuts for the same operations, never the only way.
  * Keys (drag-modifiers.ts): while dragging Control = the largest step (x100), Alt / Option = the
@@ -16,7 +17,8 @@
  * speed, Q = snap, read mid-drag (window listeners during the drag only). The key puts the gauge's marker at
  * its end; a cap at the gauge's top (Control) or bottom (Alt) shows
  * the key part; Q shows the snap ticks and a magnet glyph. Focused: ↑ ↓ = ±1 step, Shift = ± snap
- * interval, Alt / Option = ±0.1 step, Cmd+= (Ctrl+= off macOS) = expression mode.
+ * interval, Alt / Option = ±0.1 step, PageUp / PageDown = ±10 steps, Home / End = min / max,
+ * Cmd+= (Ctrl+= off macOS) = expression mode.
  */
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import {
@@ -36,6 +38,8 @@ import {
   type FieldStateProps,
   useDragLifecycle,
   type DragLifecycleProps,
+  type DataAttrs,
+  dataAttrs,
 } from '../core';
 import { formatNumber, SCRUB_THRESHOLD_PX } from '../format';
 import {
@@ -45,6 +49,7 @@ import {
   evalExpression,
   hasRange,
   keyStepValue,
+  navKeyValue,
   pressMode,
   snapTo,
   stepValue,
@@ -63,7 +68,8 @@ export type FieldPosition = 'single' | 'start' | 'mid' | 'end';
  * pointer is the drag's first onChange. Arrow keys, the step buttons and a typed value call only
  * onChange. */
 export type NumberFieldProps = FieldStateProps &
-  DragLifecycleProps & {
+  DragLifecycleProps &
+  DataAttrs & {
     /** Accessible name ("Position X"). */
     label: string;
     value: number;
@@ -75,6 +81,11 @@ export type NumberFieldProps = FieldStateProps &
     axis?: string;
     /** Joined fields of a vector: which corners are round. */
     position?: FieldPosition;
+    /** `false`: no typing (click, Enter and Cmd+= do not open the text); a click without moving
+     * on a ranged field sets the value under the pointer, and the field is a `slider`. */
+    typed?: boolean;
+    /** The value as words for assistive technology (`aria-valuetext`: "1:23", "50 %"). */
+    valueText?: (v: number) => string;
   };
 
 type Press = {
@@ -101,7 +112,8 @@ export function NumberField(p: NumberFieldProps) {
   const press = useRef<Press | null>(null);
   const quickSnap = useRef(false);
   const { spec } = p;
-  const shown = formatNumber(p.value, spec.precision);
+  const shown = formatNumber(p.value, spec.precision, spec.fixedPrecision);
+  const typed = p.typed !== false;
   const name = p.axis ? `${p.label} ${p.axis}` : p.label;
 
   /** the drag's feedback and emitted value for the held keys (pr.v stays unsnapped) */
@@ -185,18 +197,28 @@ export function NumberField(p: NumberFieldProps) {
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const pr = finishDrag(e, 'commit');
-    if (pr && !pr.moved) setTyping(shown);
+    if (!pr || pr.moved) return;
+    if (typed) return setTyping(shown);
+    // a click on a seek bar: the value under the pointer, as one discrete change
+    const at = valueAtX(spec, pr.x0, pr.rect);
+    if (at === null) return;
+    const v = clampValue(spec, tidy(p.snap ? snapTo(at, spec.snap) : at));
+    if (v !== p.value) p.onChange(v);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (p.disabled) return;
     const action = press.current?.moved ? null : numberFocusKey(e, PLATFORM);
-    if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q') {
+    const nav = press.current?.moved ? null : navKeyValue(spec, p.value, e.key);
+    if (nav !== null) {
+      e.preventDefault();
+      if (nav !== p.value) p.onChange(nav);
+    } else if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q') {
       quickSnap.current = true;
     } else if (action?.kind === 'step') {
       e.preventDefault();
       p.onChange(keyStepValue(spec, p.value, action.dir, action.size));
-    } else if (action?.kind === 'expression' || e.key === 'Enter') {
+    } else if (typed && (action?.kind === 'expression' || e.key === 'Enter')) {
       e.preventDefault();
       setTyping(shown);
     } else if (e.key === 'Escape' && press.current?.moved) {
@@ -251,7 +273,12 @@ export function NumberField(p: NumberFieldProps) {
       : undefined;
 
   return (
-    <div className={radius} data-dragging={dragging || undefined} aria-disabled={p.disabled}>
+    <div
+      className={radius}
+      {...dataAttrs(p)}
+      data-dragging={dragging || undefined}
+      aria-disabled={p.disabled}
+    >
       {!p.disabled && (
         <>
           <button
@@ -283,7 +310,7 @@ export function NumberField(p: NumberFieldProps) {
         </>
       )}
       <div
-        role="spinbutton"
+        role={typed ? 'spinbutton' : 'slider'}
         tabIndex={p.disabled ? -1 : 0}
         className="vn-num-box vn-field"
         {...fieldStateAttrs(p)}
@@ -291,10 +318,13 @@ export function NumberField(p: NumberFieldProps) {
         aria-valuenow={p.value}
         aria-valuemin={spec.min}
         aria-valuemax={spec.max}
+        aria-valuetext={p.valueText?.(p.value)}
         title={
           p.disabled
             ? `${name} (read-only)`
-            : `${name}: drag, or click to type (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap; ${KEYS.command}+= expression)`
+            : typed
+              ? `${name}: drag, or click to type (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap; ${KEYS.command}+= expression)`
+              : `${name}: drag, or click to set (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap)`
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

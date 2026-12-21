@@ -17,31 +17,33 @@
 import { useRef } from 'react';
 import type { DragEnd } from '../drag-lifecycle';
 import type { FieldStateProps } from '../field-state';
+import { dataAttrs, type DataAttrs } from '../element-attrs';
 import { clampValue, type NumberSpec } from '../number/number-model';
 import { NumberField } from '../number/NumberField';
 import { axisAt, scaleLocked, specAt, vectorPosition, withComponent } from './vector-model';
 
-export type VectorFieldProps = FieldStateProps & {
-  /** the group's accessible name ("Position"); each field adds its axis */
-  label: string;
-  /** 2 to 4 components */
-  value: readonly number[];
-  /** one spec for every component, or one per component */
-  spec: NumberSpec | readonly NumberSpec[];
-  onChange: (next: number[], index: number) => void;
-  /** once per drag of component `index`, before its first onChange */
-  onDragStart?: (index: number) => void;
-  /** once per drag that called onDragStart, after its last onChange */
-  onDragEnd?: (end: DragEnd, index: number) => void;
-  /** the axis glyphs; default X Y Z W */
-  axes?: readonly string[];
-  /** the owner's snap button is on */
-  snap?: boolean;
-  /** keep the components' ratio: a change of one scales the others */
-  lock?: boolean;
-  /** shows the lock button at the row's end; it reports the new state */
-  onLockChange?: (lock: boolean) => void;
-};
+export type VectorFieldProps = FieldStateProps &
+  DataAttrs & {
+    /** the group's accessible name ("Position"); each field adds its axis */
+    label: string;
+    /** 2 to 4 components */
+    value: readonly number[];
+    /** one spec for every component, or one per component */
+    spec: NumberSpec | readonly NumberSpec[];
+    onChange: (next: number[], index: number) => void;
+    /** once per drag of component `index`, before its first onChange */
+    onDragStart?: (index: number) => void;
+    /** once per drag that called onDragStart, after its last onChange */
+    onDragEnd?: (end: DragEnd, index: number) => void;
+    /** the axis glyphs; default X Y Z W */
+    axes?: readonly string[];
+    /** the owner's snap button is on */
+    snap?: boolean;
+    /** keep the components' ratio: a change of one scales the others */
+    lock?: boolean;
+    /** shows the lock button at the row's end; it reports the new state */
+    onLockChange?: (lock: boolean) => void;
+  };
 
 export function VectorField(p: VectorFieldProps) {
   const n = p.value.length;
@@ -64,7 +66,7 @@ export function VectorField(p: VectorFieldProps) {
   };
 
   return (
-    <div className="vn-num-vector" role="group" aria-label={p.label}>
+    <div className="vn-num-vector" role="group" aria-label={p.label} {...dataAttrs(p)}>
       {p.value.map((v, i) => (
         <NumberField
           key={i}

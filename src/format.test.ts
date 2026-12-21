@@ -9,6 +9,13 @@ describe('formatNumber', () => {
     expect(formatNumber(1.234, 2)).toBe('1.23');
     expect(formatNumber(45, 0)).toBe('45');
   });
+  it('fixed: keeps every decimal (and no negative zero)', () => {
+    expect(formatNumber(1, 2, true)).toBe('1.00');
+    expect(formatNumber(0, 3, true)).toBe('0.000');
+    expect(formatNumber(-0.0001, 2, true)).toBe('0.00');
+    expect(formatNumber(-1.5, 2, true)).toBe('-1.50');
+    expect(formatNumber(45, 0, true)).toBe('45');
+  });
 });
 
 describe('parseHexColor', () => {

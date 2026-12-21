@@ -76,6 +76,18 @@ render-riff の依頼（2026-12-20）。
 | hex 欄の書きかけの文字と picker       | 文字欄から swatch や popover へフォーカスが移っても確定しない。popover で色を選ぶと文字は置き換わり、選ばずに閉じるとフォーカスが文字欄に戻る。Safari のようにボタンへフォーカスが移らないブラウザでは今までどおり blur で確定する            |
 | ColorField の `onInvalidCommit(text)` | Enter / blur で色でない文字を確定したときに呼ぶ（`invalidCommit="revert"` で消す前）                                                                                                                                                          |
 
+### 0.3.5（NumberField をスライダーとして使う）
+
+render-riff の依頼（2026-12-21）。自作の Slider を範囲付きの NumberField に置き換えたときに足りなかったもの。
+
+| 変更                             | 要点                                                                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `typed={false}`                  | 型入力に入らない。範囲付きなら、動かさずに離すと押した位置の値になる（onChange 1 回、ドラッグの lifecycle なし）。role は `slider` |
+| Home / End、PageUp / PageDown    | min / max へ、±10 ステップ（範囲の 1/10）。`navKeyValue`                                                                           |
+| `valueText(v)`                   | `aria-valuetext`                                                                                                                   |
+| `NumberSpec.fixedPrecision`      | `precision` の桁を常に出す（1.00）。`formatNumber` の第 3 引数                                                                     |
+| `data-*` と `data-force="hover"` | NumberField の外側の div、VectorField の group に付く。hover の塗りと ◂ ▸ を描く                                                   |
+
 ### 0.4.0（portal とポップアップ）
 
 1. portal 先にテーマを届ける仕組み（下の「portal とテーマ」）。Knob の拡大表示もこれに載せる（`docs/tech-debt.md` の #1 を返済する）。
@@ -109,6 +121,8 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - [x] T13: 0.3.3 の公開後に render-riff のセッションへバージョンを送る
 - [x] T14: 色を選ぶドラッグ中の Escape を cancel に、hex 欄の書きかけの文字を picker へのフォーカス移動で消さない、`onInvalidCommit`（0.3.4。render-riff の依頼）
 - [x] T15: 0.3.4 の公開後に render-riff のセッションへバージョンを送る
+- [x] T16: NumberField の `typed`、Home / End / PageUp / PageDown、`valueText`、`fixedPrecision`、`data-force` の hover（0.3.5。render-riff の依頼）
+- [ ] T17: 0.3.5 の公開後に render-riff のセッションへバージョンと prop 名を送る
 
 ## 決定ログ
 
@@ -128,3 +142,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: 0.3.3 を公開し、render-riff にバージョンを送った。
 - 2026-12-20: render-riff の依頼で T14 をブランチ `takumifukasawa/picker-escape-draft` に実装した（0.3.4）。
 - 2026-12-20: 0.3.4 を公開し、render-riff にバージョンを送った。
+- 2026-12-21: render-riff の依頼で T16 をブランチ `takumifukasawa/numberfield-slider` に実装した（0.3.5）。強制した hover は headless Chromium で塗りと ◂ ▸ が出るのを確かめた。

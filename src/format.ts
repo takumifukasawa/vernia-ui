@@ -4,10 +4,10 @@
 export const SCRUB_THRESHOLD_PX = 3;
 
 /** `v` with at most `precision` decimals, trailing zeros dropped ("1.50" -> "1.5", "-0" -> "0"). */
-export function formatNumber(v: number, precision: number): string {
+export function formatNumber(v: number, precision: number, fixed = false): string {
   const s = v.toFixed(precision);
-  const t = s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
-  return t === '-0' ? '0' : t;
+  const t = fixed || !s.includes('.') ? s : s.replace(/0+$/, '').replace(/\.$/, '');
+  return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t;
 }
 
 /** "#rgb" / "#rrggbb" (the # optional, any case) as lower-case "#rrggbb", or null. */

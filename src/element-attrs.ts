@@ -15,3 +15,8 @@ export function elementAttrs(p: object, idKey = 'id'): ElementAttrs {
   }
   return out as ElementAttrs;
 }
+
+/** only the `data-*` entries of `p` (a part whose `id` belongs elsewhere) */
+export function dataAttrs(p: object): DataAttrs {
+  return Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('data-')));
+}
