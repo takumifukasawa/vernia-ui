@@ -143,3 +143,4 @@ FieldRow / Section、ListRow / ListBox、Dialog、Tabs、Notice、Chip、ScrollA
 - 2026-12-20: render-riff の依頼で T14 をブランチ `takumifukasawa/picker-escape-draft` に実装した（0.3.4）。
 - 2026-12-20: 0.3.4 を公開し、render-riff にバージョンを送った。
 - 2026-12-21: render-riff の依頼で T16 をブランチ `takumifukasawa/numberfield-slider` に実装した（0.3.5）。強制した hover は headless Chromium で塗りと ◂ ▸ が出るのを確かめた。
+- 2026-12-21: Switch の塗りを両端が半円の形にし、focus の輪を `::after` で描くようにした。上下の透明な border を 2 px にして、塗りを 25.2x14 px（control height 18 px のとき）にした。0.3.6 として公開した（render-riff にはまだ伝えていない）。
