@@ -109,6 +109,14 @@ export type NumberFieldProps = FieldStateProps &
     /** The value a double-click (or Backspace / Delete while focused) resets to: one onChange
      * (none when the value is already it), no drag callbacks, and typing stays closed. */
     defaultValue?: number;
+    /** The hover description (the native tooltip) in place of the built-in English one, whatever
+     * the field's state; '' shows none. */
+    tip?: string;
+    /** The same for the text while typing. */
+    typingTip?: string;
+    /** The names of the ◂ ▸ buttons (aria-label and tooltip) in place of "<label>: decrease" /
+     * "<label>: increase". */
+    stepLabels?: { decrease: string; increase: string };
   };
 
 type Press = {
@@ -315,7 +323,7 @@ export function NumberField(p: NumberFieldProps) {
           {...fieldStateAttrs({ invalid: p.invalid })}
           autoFocus
           aria-label={name}
-          title={`${name}: a number or an expression in x`}
+          title={p.typingTip ?? `${name}: a number or an expression in x`}
           spellCheck={false}
           autoComplete="off"
           value={typing}
@@ -331,6 +339,7 @@ export function NumberField(p: NumberFieldProps) {
     );
   }
 
+  const steps = p.stepLabels ?? { decrease: `${name}: decrease`, increase: `${name}: increase` };
   const bar = barGeometry(spec, p.value);
   const resetTip = resettable
     ? `, double-click resets to ${formatNumber(p.defaultValue!, spec.precision, spec.fixedPrecision)}${spec.unit ?? ''}`
@@ -359,8 +368,8 @@ export function NumberField(p: NumberFieldProps) {
             className="vn-num-step"
             data-side="dec"
             tabIndex={-1}
-            aria-label={`${name}: decrease`}
-            title={`${name}: decrease`}
+            aria-label={steps.decrease}
+            title={steps.decrease}
             onClick={() => p.onChange(stepValue(spec, p.value, -1))}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -372,8 +381,8 @@ export function NumberField(p: NumberFieldProps) {
             className="vn-num-step"
             data-side="inc"
             tabIndex={-1}
-            aria-label={`${name}: increase`}
-            title={`${name}: increase`}
+            aria-label={steps.increase}
+            title={steps.increase}
             onClick={() => p.onChange(stepValue(spec, p.value, 1))}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -399,11 +408,12 @@ export function NumberField(p: NumberFieldProps) {
         aria-valuemax={spec.max}
         aria-valuetext={p.valueText?.(p.value)}
         title={
-          p.disabled
+          p.tip ??
+          (p.disabled
             ? `${name} (read-only)`
             : typed
               ? `${name}: drag, or click to type${resetTip} (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap; ${KEYS.command}+= expression)`
-              : `${name}: drag, or click to set${resetTip} (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap)`
+              : `${name}: drag, or click to set${resetTip} (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap)`)
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

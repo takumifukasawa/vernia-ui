@@ -1,6 +1,6 @@
 {
   "name": "vernia-ui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "React inputs for fine adjustment: drag-to-adjust numbers with a speed gauge, colour, toggles, time and knobs, themed with CSS variables.",
   "license": "MIT",
   "repository": {

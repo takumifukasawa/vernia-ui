@@ -129,3 +129,14 @@ it('no children: no text element', () => {
   m = mount(<Switch label="S" value={false} onChange={() => {}} />);
   expect(m.host.querySelector('.vn-toggle-text')).toBeNull();
 });
+
+it.each([Switch, Checkbox, ToggleButton])('tip replaces the built-in description', (Input) => {
+  m = mount(<Input label="T" value={false} onChange={() => {}} tip="クリックで切り替え" />);
+  const btn = () => m!.host.querySelector('button')!;
+  expect(btn().title).toBe('クリックで切り替え');
+  expect(btn().getAttribute('aria-label')).toBe('T');
+  m.render(<Input label="T" value={false} onChange={() => {}} disabled tip="変更できません" />);
+  expect(btn().title).toBe('変更できません');
+  m.render(<Input label="T" value={false} onChange={() => {}} />);
+  expect(btn().title).toContain('T: click');
+});

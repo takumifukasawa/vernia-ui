@@ -303,3 +303,27 @@ it('reset clamps the default and does nothing when disabled', () => {
   key(b.box, 'Delete');
   expect(b.log).toEqual([]);
 });
+
+it('tip, typingTip and stepLabels replace the built-in English, and nothing else changes', () => {
+  const { box, host } = field(RANGED, 40, {
+    defaultValue: 50,
+    tip: 'ドラッグで調整',
+    typingTip: '数値か式',
+    stepLabels: { decrease: '減らす', increase: '増やす' },
+  });
+  expect(box.getAttribute('title')).toBe('ドラッグで調整');
+  expect(box.getAttribute('aria-label')).toBe('X');
+  const steps = [...host.querySelectorAll('.vn-num-step')];
+  expect(steps.map((b) => b.getAttribute('title'))).toEqual(['減らす', '増やす']);
+  expect(steps.map((b) => b.getAttribute('aria-label'))).toEqual(['減らす', '増やす']);
+  key(box, 'Enter');
+  expect(host.querySelector('input')!.title).toBe('数値か式');
+  expect(host.querySelector('input')!.getAttribute('aria-label')).toBe('X');
+});
+
+it('tip also replaces the read-only description, and an empty one shows none', () => {
+  const a = field(RANGED, 40, { disabled: true, tip: '変更できません' });
+  expect(a.box.getAttribute('title')).toBe('変更できません');
+  m!.unmount();
+  expect(field(RANGED, 40, { tip: '' }).box.getAttribute('title')).toBe('');
+});

@@ -166,6 +166,15 @@ A slider row (a photo editor's white balance or HSL) is one field with these (0.
   double-click within 0.5 s of a drag's release, on the ◂ ▸ buttons, or in text opened earlier (it
   selects a word there) does not reset. The field's title says "double-click resets to …".
 
+The hover descriptions (native tooltips) are in English. For another language, or other words, pass
+your own (0.5.0); each replaces the built-in text as a whole:
+
+- `tip?: string`: the field's. It is used in every state, so pass another one while `disabled` if it
+  should say so. `''` shows no tooltip.
+- `typingTip?: string`: the text's, while typing.
+- `stepLabels?: { decrease: string; increase: string }`: the ◂ ▸ buttons' (also their accessible
+  names).
+
 ### ColorField, ColorPopover
 
 `ColorPopover` is the first candidate of the colour inputs. Its popover holds the colour it opened
@@ -213,7 +222,8 @@ Enter turn it on; a swipe or a letter key sets the state it names.
 
 `id` and `data-*` props go to the toggle's button. `children` on a Switch or Checkbox is visible
 text after it (outside the input); clicking the text toggles like a click on the toggle. The
-accessible name stays `label`.
+accessible name stays `label`. `tip` replaces the built-in English hover description, as
+`NumberField`'s does (0.5.0).
 
 ### Segmented
 

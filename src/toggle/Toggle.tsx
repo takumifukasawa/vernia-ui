@@ -68,6 +68,9 @@ export type ToggleProps = FieldStateProps &
     /** Visible text after the toggle (0.3.2; Switch and Checkbox). Clicking it toggles like a
      * click on the toggle. The accessible name stays `label`. */
     children?: ReactNode;
+    /** The hover description (the native tooltip) in place of the built-in English one, whatever
+     * the toggle's state; '' shows none. */
+    tip?: string;
   };
 
 type Press = {
@@ -294,11 +297,12 @@ function ToggleBox({
         aria-pressed={role ? undefined : p.value}
         aria-label={p.label}
         title={
-          p.disabled
+          p.tip ??
+          (p.disabled
             ? `${p.label} (read-only)`
             : look === 'button'
               ? `${p.label}: click (${KEY_TIP})`
-              : `${p.label}: click, or drag right = on / left = off (${KEY_TIP})`
+              : `${p.label}: click, or drag right = on / left = off (${KEY_TIP})`)
         }
         disabled={p.disabled}
         data-on={(p.value && !mixed) || undefined}

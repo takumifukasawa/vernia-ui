@@ -13,6 +13,7 @@
 | 0007 | [ドラッグの開始と終了を onDragStart / onDragEnd で持ち主に知らせる](0007-drag-lifecycle-callbacks.md)                                                | 採用           | 2026-12-20 |
 | 0008 | [値の入力だけでなく、ボタンや文字入力などの基本部品も vernia-ui に置く](0008-basic-parts-beyond-inputs.md)                                           | 採用           | 2026-12-20 |
 | 0009 | [NumberField に色のランプ（track）、対数目盛り（scale: 'log'）、ダブルクリックのリセット（defaultValue）を足す](0009-numberfield-track-log-reset.md) | 採用           | 2026-12-23 |
+| 0010 | [組み込みの説明文を tip などの props で差し替えられるようにする](0010-replaceable-tips.md)                                                           | 採用           | 2026-12-23 |
 
 ## テンプレート
 
