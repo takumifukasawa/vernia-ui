@@ -181,3 +181,125 @@ it('fixedPrecision shows every decimal; data-* lands on the root for data-force'
   expect(box.textContent).toBe('1.00');
   expect(host.querySelector('.vn-num')!.getAttribute('data-force')).toBe('hover');
 });
+
+const dblclick = (el: Element) => fire(el, new MouseEvent('dblclick', { bubbles: true }));
+
+it('without track, defaultValue or scale: the accent bar, no strip, no reset', () => {
+  const { log, box, host } = field(RANGED, 40);
+  expect(host.querySelector('.vn-num-bar')).not.toBeNull();
+  expect(host.querySelector('.vn-num-track')).toBeNull();
+  expect(host.querySelector('.vn-num')!.hasAttribute('data-track')).toBe(false);
+  expect((host.querySelector('.vn-num-line') as HTMLElement).style.left).toBe('40%');
+  expect(box.getAttribute('title')).not.toContain('double-click');
+  pointer(box, 'pointerdown', 50);
+  pointer(box, 'pointerup', 50);
+  dblclick(host.querySelector('input')!);
+  key(box, 'Backspace');
+  expect(log).toEqual([]);
+  // the double-click did not close the text
+  expect(host.querySelector('input')).not.toBeNull();
+});
+
+it('track: a colour strip instead of the accent bar, the line at the value; ignored without a range', () => {
+  const ramp = 'linear-gradient(90deg, rgb(0, 0, 255), rgb(255, 160, 0))';
+  const { host } = field(RANGED, 25, { track: ramp });
+  const strip = host.querySelector('.vn-num-track') as HTMLElement;
+  expect(strip.style.background).toContain('linear-gradient');
+  expect(host.querySelector('.vn-num-bar')).toBeNull();
+  expect(host.querySelector('.vn-num')!.hasAttribute('data-track')).toBe(true);
+  const line = host.querySelector('.vn-num-line') as HTMLElement;
+  expect(line.style.getPropertyValue('--vn-num-at')).toBe('0.25');
+  // the text is not on the ramp: it is a sibling of the strip, not inside it
+  expect(strip.childElementCount).toBe(0);
+  m!.unmount();
+  m = null;
+  const free = field(FREE, 25, { track: ramp });
+  expect(free.host.querySelector('.vn-num-track')).toBeNull();
+  expect(free.host.querySelector('.vn-num')!.hasAttribute('data-track')).toBe(false);
+});
+
+it('log scale: the line, a seek click and a drag follow the log position', () => {
+  const kelvin: NumberSpec = {
+    min: 2000,
+    max: 50000,
+    step: 50,
+    snap: 100,
+    precision: 0,
+    scale: 'log',
+  };
+  const a = field(kelvin, 10000, { typed: false });
+  expect((a.host.querySelector('.vn-num-line') as HTMLElement).style.left).toBe('50%');
+  // a click at x 25 of 100: 2000 * 25 ^ 0.25
+  pointer(a.box, 'pointerdown', 25);
+  pointer(a.box, 'pointerup', 25);
+  expect(a.log).toHaveLength(1);
+  expect(Number(a.log[0]!.split(' ')[1])).toBeCloseTo(2000 * 25 ** 0.25, 3);
+  m!.unmount();
+  // a drag from the line at 50 by +25 px at x1: a quarter of the range in log space
+  const b = field(kelvin, 10000);
+  dragX(b.box, 50, [53, 75]);
+  expect(Number(b.log.at(-2)!.split(' ')[1])).toBeCloseTo(2000 * 25 ** 0.75, -1);
+  // keys stay in real units: one step = 1 % of 48000
+  key(b.box, 'Home');
+  key(b.box, 'ArrowUp');
+  expect(b.log.slice(-2)).toEqual(['change 2000', 'change 2480']);
+});
+
+it('reset: the double-click after a click that opened the text sets the default once, no commit', () => {
+  const { log, box, host } = field(RANGED, 40, { defaultValue: 50 });
+  expect(box.getAttribute('title')).toContain('double-click resets to 50');
+  // the first click opens the text; the second lands on the input
+  pointer(box, 'pointerdown', 70);
+  pointer(box, 'pointerup', 70);
+  const input = host.querySelector('input')!;
+  expect(input).not.toBeNull();
+  dblclick(input);
+  expect(log).toEqual(['change 50']);
+  expect(host.querySelector('input')).toBeNull();
+  // the field box has the focus back, so the keys go on working
+  expect(document.activeElement).toBe(host.querySelector('[role="spinbutton"]'));
+});
+
+it('reset: none when already the default; Backspace resets too; the step buttons do not reset', () => {
+  const { log, box, host } = field(RANGED, 50, { defaultValue: 50 });
+  dblclick(box);
+  expect(log).toEqual([]);
+  const inc = host.querySelector('[data-side="inc"]')!;
+  fire(inc, new MouseEvent('click', { bubbles: true }));
+  fire(inc, new MouseEvent('click', { bubbles: true }));
+  dblclick(inc);
+  expect(log).toEqual(['change 51', 'change 52']);
+  key(box, 'Backspace');
+  expect(log).toEqual(['change 51', 'change 52', 'change 50']);
+});
+
+it('reset after a drag release is not a double-click; later it is', () => {
+  const { log, box } = field(RANGED, 10, { defaultValue: 50, typed: false });
+  dragX(box, 10, [14, 30]);
+  const n = log.length;
+  dblclick(box);
+  expect(log.length).toBe(n);
+  expect([starts(log), ends(log)]).toEqual([1, 1]);
+});
+
+it('reset with typed={false}: one change, no drag callbacks', () => {
+  const { log, box } = field(RANGED, 10, { defaultValue: 50, typed: false });
+  // the first click of the double-click seeks (its own change); the double-click resets
+  pointer(box, 'pointerdown', 80);
+  pointer(box, 'pointerup', 80);
+  pointer(box, 'pointerdown', 80);
+  pointer(box, 'pointerup', 80);
+  dblclick(box);
+  expect(log).toEqual(['change 80', 'change 50']);
+});
+
+it('reset clamps the default and does nothing when disabled', () => {
+  const a = field(RANGED, 10, { defaultValue: 500 });
+  dblclick(a.box);
+  expect(a.log).toEqual(['change 100']);
+  m!.unmount();
+  const b = field(RANGED, 10, { defaultValue: 50, disabled: true });
+  dblclick(b.box);
+  key(b.box, 'Delete');
+  expect(b.log).toEqual([]);
+});
