@@ -14,6 +14,11 @@ export const SPECS = {
   exposure: { min: -5, max: 5, step: 0.01, snap: 0.5, precision: 2, unit: 'EV' },
   speed: { min: 0, max: 4, step: 0.01, snap: 0.25, precision: 2, unit: '×' },
   offset: { step: 0.01, snap: 0.5, precision: 2, unit: 's' },
+  temp: { min: 2000, max: 50000, step: 50, snap: 100, precision: 0, unit: 'K', scale: 'log' },
+  tint: { min: -150, max: 150, step: 1, snap: 5, precision: 0 },
+  hue: { min: 0, max: 360, step: 1, snap: 15, precision: 0, unit: '°' },
+  sat: { min: -100, max: 100, step: 1, snap: 5, precision: 0 },
+  contrast: { min: -100, max: 100, step: 1, snap: 5, precision: 0 },
 } satisfies Record<string, NumberSpec>;
 
 export type SpecKey = keyof typeof SPECS;
@@ -31,6 +36,29 @@ export const START: Record<SpecKey, number> = {
   exposure: -0.5,
   speed: 1,
   offset: 0,
+  temp: 5200,
+  tint: 12,
+  hue: 210,
+  sat: -20,
+  contrast: 15,
+};
+
+/** Colour ramps for the Develop section's `track` (min to max; the temperature ramp is laid along
+ * its log position). */
+export const TRACKS = {
+  temp: 'linear-gradient(90deg, #3d6fe0, #9fb8f0 38%, #f2efe6 55%, #f5c069 75%, #e88a1f)',
+  tint: 'linear-gradient(90deg, #3fae4a, #e9e9e4 50%, #c84bc4)',
+  hue: `linear-gradient(90deg, ${[0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 85% 55%)`).join(', ')})`,
+  sat: 'linear-gradient(90deg, #8a8a8a, #d9473f)',
+} satisfies Partial<Record<SpecKey, string>>;
+
+/** The double-click reset values of the Develop section. */
+export const DEFAULTS: Partial<Record<SpecKey, number>> = {
+  temp: 6500,
+  tint: 0,
+  hue: 210,
+  sat: 0,
+  contrast: 0,
 };
 
 export const AXES = ['X', 'Y', 'Z'] as const;

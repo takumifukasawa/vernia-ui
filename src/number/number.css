@@ -82,6 +82,51 @@
   width: calc((1 - var(--vn-flat)) * 3px);
   margin-left: calc((1 - var(--vn-flat)) * -1px);
 }
+/* track (a colour ramp, the `track` prop): a strip along the bottom edge, so the value text stays on
+   the field's grey (its contrast does not depend on the ramp). The value line is light with dark
+   edges, whichever colour of the ramp it crosses, and its 3 px (dragging: 5 px) stay inside the box
+   at both ends (--vn-num-at: 0 at min, 1 at max). The flat style does not hide it. */
+.vn-num-box > span.vn-num-track:not(#_) {
+  top: auto;
+  left: 0;
+  right: 0;
+  height: var(--vn-num-track-height);
+}
+.vn-num {
+  --vn-num-track-height: 3px;
+}
+/* disabled / invalid draw a 1 px line inside the box: the strip stays inside it */
+.vn-num-box[data-field-state] > span.vn-num-track:not(#_) {
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+}
+.vn-num-box[data-field-state='disabled'] > .vn-num-track {
+  opacity: 0.35;
+}
+.vn-num[data-track] .vn-num-box > span.vn-num-line:not(#_) {
+  left: calc(1px + (100% - 3px) * var(--vn-num-at));
+  width: 1px;
+  margin-left: 0;
+  background: #f4f5f7;
+  box-shadow:
+    -1px 0 rgb(0 0 0 / 0.7),
+    1px 0 rgb(0 0 0 / 0.7);
+}
+.vn-num[data-track][data-dragging] .vn-num-box > span.vn-num-line:not(#_) {
+  left: calc(1px + (100% - 5px) * var(--vn-num-at));
+  width: 3px;
+}
+.vn-num[data-track] .vn-num-box[data-field-state] > span.vn-num-line:not(#_) {
+  left: calc(2px + (100% - 5px) * var(--vn-num-at));
+}
+.vn-num[data-track] .vn-num-box[data-field-state='disabled'] > span.vn-num-line:not(#_) {
+  background: var(--vn-text-inert);
+}
+/* the drag ticks sit just above the strip */
+.vn-num[data-track] .vn-num-box > span.vn-num-ticks:not(#_) {
+  bottom: var(--vn-num-track-height);
+}
 .vn-num-snap-ticks {
   left: 0;
   right: 0;

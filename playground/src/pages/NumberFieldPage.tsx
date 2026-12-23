@@ -1,8 +1,9 @@
-/** NumberField in an Inspector-like panel: vectors, ranged bars, units, a snap button, a read-only field. */
+/** NumberField in an Inspector-like panel: vectors, ranged bars, units, a snap button, a read-only
+ * field, and a Develop section with colour ramps (`track`), a log scale and double-click reset. */
 import { useState } from 'react';
 import { NumberField, SnapIcon, Switch } from 'vernia-ui';
 import { FieldRow, IconButton, Section } from '../ui';
-import { AXES, posOf, SPECS, START, type SpecKey } from './specs';
+import { AXES, DEFAULTS, posOf, SPECS, START, TRACKS, type SpecKey } from './specs';
 
 type Key = SpecKey;
 
@@ -13,7 +14,7 @@ export function NumberFieldPage() {
   const [loop, setLoop] = useState(false);
   const set = (k: Key) => (v: number) => setVals((o) => ({ ...o, [k]: v }));
 
-  const num = (label: string, k: Key, disabled?: boolean) => (
+  const num = (label: string, k: Key, disabled?: boolean, invalid?: boolean) => (
     <FieldRow label={label}>
       <NumberField
         label={label}
@@ -21,6 +22,9 @@ export function NumberFieldPage() {
         spec={SPECS[k]}
         snap={snap}
         disabled={disabled}
+        invalid={invalid}
+        track={(TRACKS as Partial<Record<Key, string>>)[k]}
+        defaultValue={DEFAULTS[k]}
         onChange={set(k)}
       />
     </FieldRow>
@@ -63,6 +67,15 @@ export function NumberFieldPage() {
         <FieldRow label="Cast shadow">
           <Switch label="Cast shadow" value={shadow} onChange={setShadow} inRow />
         </FieldRow>
+      </Section>
+      <Section title="Develop">
+        {num('Temperature', 'temp')}
+        {num('Tint', 'tint')}
+        {num('Hue', 'hue')}
+        {num('Saturation', 'sat')}
+        {num('Contrast', 'contrast')}
+        {num('Read-only', 'temp', true)}
+        {num('Invalid', 'hue', false, true)}
       </Section>
       <Section title="Animation">
         {num('Speed', 'speed')}

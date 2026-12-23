@@ -51,6 +51,10 @@ describe('playground pages render', () => {
     act(() => root.render(<NumberFieldPage />));
     expect(host.querySelectorAll('[role="spinbutton"]').length).toBeGreaterThan(5);
     expect(host.querySelector('button[aria-pressed]')).not.toBeNull();
+    // Develop: colour ramps (temperature on a log scale) and double-click reset
+    expect(host.querySelectorAll('.vn-num-track').length).toBeGreaterThan(3);
+    const temp = host.querySelector('[aria-label="Temperature"]')!;
+    expect(temp.getAttribute('title')).toContain('double-click resets to 6500K');
   });
 
   it('the Basics page renders buttons, text fields, vectors of 2 to 4 and a mixed checkbox', () => {

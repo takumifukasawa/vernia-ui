@@ -2,7 +2,7 @@
  * The pure part of NumberField (NumberField.tsx): a bar from 0 for a ranged value, a drag speed
  * that changes continuously with the pointer's height above (faster) or below (slower) the press,
  * jump-to-pointer when the press is away from the value
- * line, typed expressions in `x`.
+ * line, typed expressions in `x`, a linear or logarithmic position along the field.
  */
 
 /** A field's value range and steps. A bar is drawn when both `min` and `max` are given. */
@@ -19,6 +19,10 @@ export type NumberSpec = {
   fixedPrecision?: boolean;
   /** Shown after the value in a dim grey ("°", "EV"). */
   unit?: string;
+  /** How a ranged value maps to the position along the field (value line, press, seek click and
+   * drag rate). `'log'` needs 0 < min < max, otherwise the field is linear. Typed values, ↑ ↓, the
+   * ◂ ▸ steps, clamping, snapping and precision stay in real units. Default `'linear'`. */
+  scale?: 'linear' | 'log';
 };
 
 export type PressMode = 'relative' | 'absolute';
@@ -44,8 +48,25 @@ export function clampValue(s: NumberSpec, v: number): number {
   return r;
 }
 
+/** The spec maps its range logarithmically: `scale: 'log'` with 0 < min < max. */
+export const isLogScale = (s: NumberSpec): boolean => s.scale === 'log' && hasRange(s) && s.min > 0;
+
+/** Where `v` lies along a ranged field, 0 at min and 1 at max (not clamped; a log field puts every
+ * value at or below 0 at -Infinity). */
+export function rangeFraction(s: NumberSpec & { min: number; max: number }, v: number): number {
+  if (isLogScale(s)) return v > 0 ? Math.log(v / s.min) / Math.log(s.max / s.min) : -Infinity;
+  return (v - s.min) / (s.max - s.min);
+}
+
+/** The value at fraction `f` (0 = min, 1 = max) along a ranged field; the inverse of
+ * rangeFraction, not clamped. */
+export function valueAtFraction(s: NumberSpec & { min: number; max: number }, f: number): number {
+  if (isLogScale(s)) return s.min * (s.max / s.min) ** f;
+  return s.min + f * (s.max - s.min);
+}
+
 const pctOf = (s: NumberSpec & { min: number; max: number }, v: number) =>
-  ((v - s.min) / (s.max - s.min)) * 100;
+  rangeFraction(s, v) * 100;
 
 /** Where the bar and the lines go, in % of the field width; null when the field has no range. */
 export function barGeometry(s: NumberSpec, v: number): BarGeometry | null {
@@ -62,10 +83,27 @@ export function barGeometry(s: NumberSpec, v: number): BarGeometry | null {
 }
 
 /** Value change per horizontal pixel at `factor`: a ranged field crosses its range over its width
- * at x1, a free one moves by its step per pixel. */
+ * at x1, a free one moves by its step per pixel. (A log field's rate is in position, see
+ * numberDragValue.) */
 export function dragRate(s: NumberSpec, widthPx: number, factor: number): number {
   const base = hasRange(s) ? (s.max - s.min) / Math.max(1, widthPx) : s.step;
   return base * factor;
+}
+
+/** The running (unsnapped, unrounded) drag value after `dxPx` of horizontal travel at speed
+ * `factor`, clamped. A log field moves along its position: one field width at x1 crosses the whole
+ * range, whatever the value. */
+export function numberDragValue(
+  s: NumberSpec,
+  v: number,
+  dxPx: number,
+  widthPx: number,
+  factor: number,
+): number {
+  if (!hasRange(s) || !isLogScale(s)) return clampValue(s, v + dxPx * dragRate(s, widthPx, factor));
+  const f = Math.max(0, rangeFraction(s, clampValue(s, v)));
+  const next = Math.min(1, Math.max(0, f + (dxPx * factor) / Math.max(1, widthPx)));
+  return clampValue(s, valueAtFraction(s, next));
 }
 
 /** A press near the value line drags from the value; elsewhere on a bar it jumps to the pointer. */
@@ -84,7 +122,7 @@ export function pressMode(
 export function valueAtX(s: NumberSpec, clientX: number, rect: { left: number; width: number }) {
   if (!hasRange(s)) return null;
   const f = (clientX - rect.left) / Math.max(1, rect.width);
-  return clampValue(s, s.min + f * (s.max - s.min));
+  return clampValue(s, valueAtFraction(s, Math.min(1, Math.max(0, f))));
 }
 
 export const snapTo = (v: number, snap: number): number =>

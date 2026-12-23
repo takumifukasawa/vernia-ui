@@ -10,7 +10,13 @@
  * - a press away from the value line of a ranged field jumps to the pointer;
  * - a click without moving = typing, with a leading ƒ (expressions in `x`); with `typed={false}`
  *   there is no typing: a click on a ranged field sets the value under the pointer (a seek bar);
- * - snap: the owner's magnet button (`snap`), or Q held while dragging; snap ticks on a bar.
+ * - snap: the owner's magnet button (`snap`), or Q held while dragging; snap ticks on a bar
+ *   (not on a log field, whose ticks would not be evenly spaced);
+ * - `track` (a ranged field): a colour ramp in a thin strip along the bottom edge instead of the
+ *   accent bar; the value line is light with dark edges so it reads on any colour of the ramp, and
+ *   the value text stays on the field's grey;
+ * - `spec.scale: 'log'`: the position along the field is logarithmic (number-model rangeFraction);
+ * - `defaultValue`: a double-click resets to it (one onChange, no drag callbacks, typing closed).
  * Control / Alt / Shift / Q / ↑ ↓ are shortcuts for the same operations, never the only way.
  * Keys (drag-modifiers.ts): while dragging Control = the largest step (x100), Alt / Option = the
  * smallest (x0.01), Shift = hold the
@@ -18,9 +24,16 @@
  * its end; a cap at the gauge's top (Control) or bottom (Alt) shows
  * the key part; Q shows the snap ticks and a magnet glyph. Focused: ↑ ↓ = ±1 step, Shift = ± snap
  * interval, Alt / Option = ±0.1 step, PageUp / PageDown = ±10 steps, Home / End = min / max,
- * Cmd+= (Ctrl+= off macOS) = expression mode.
+ * Cmd+= (Ctrl+= off macOS) = expression mode, Backspace / Delete = reset (with `defaultValue`).
  */
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import {
   gaugePos,
   newSpeedState,
@@ -45,9 +58,10 @@ import { formatNumber, SCRUB_THRESHOLD_PX } from '../format';
 import {
   barGeometry,
   clampValue,
-  dragRate,
+  numberDragValue,
   evalExpression,
   hasRange,
+  isLogScale,
   keyStepValue,
   navKeyValue,
   pressMode,
@@ -60,13 +74,15 @@ import {
 } from './number-model';
 
 const PLATFORM = detectPlatform();
+/** the longest gap (ms) between the two clicks of a double-click, as most systems default to */
+const DOUBLE_CLICK_MS = 500;
 const KEYS = keyNames(PLATFORM);
 
 export type FieldPosition = 'single' | 'start' | 'mid' | 'end';
 
 /** `onDragStart` / `onDragEnd` bracket a drag (DragLifecycleProps); the ranged field's jump to the
- * pointer is the drag's first onChange. Arrow keys, the step buttons and a typed value call only
- * onChange. */
+ * pointer is the drag's first onChange. Arrow keys, the step buttons, a typed value and the reset
+ * call only onChange. */
 export type NumberFieldProps = FieldStateProps &
   DragLifecycleProps &
   DataAttrs & {
@@ -86,6 +102,13 @@ export type NumberFieldProps = FieldStateProps &
     typed?: boolean;
     /** The value as words for assistive technology (`aria-valuetext`: "1:23", "50 %"). */
     valueText?: (v: number) => string;
+    /** A colour ramp along the range, any CSS background (`linear-gradient(90deg, …)` from min to
+     * max), drawn in a thin strip along the bottom edge instead of the accent bar. Ignored when
+     * the spec has no range. A log field's ramp is laid along the log position. */
+    track?: string;
+    /** The value a double-click (or Backspace / Delete while focused) resets to: one onChange
+     * (none when the value is already it), no drag callbacks, and typing stays closed. */
+    defaultValue?: number;
   };
 
 type Press = {
@@ -111,10 +134,45 @@ export function NumberField(p: NumberFieldProps) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const press = useRef<Press | null>(null);
   const quickSnap = useRef(false);
+  /** the open text was already closed (committed, cancelled or reset): a later blur does nothing */
+  const typingClosed = useRef(false);
+  /** when the last drag ended and when a click last opened the text (performance.now()): a
+   * double-click counts as a reset only when its first click was a click on the field */
+  const lastDragEnd = useRef(-Infinity);
+  const clickOpened = useRef(-Infinity);
+  /** a reset closed the text: the field box takes the focus back when it mounts */
+  const refocus = useRef(false);
   const { spec } = p;
   const shown = formatNumber(p.value, spec.precision, spec.fixedPrecision);
   const typed = p.typed !== false;
   const name = p.axis ? `${p.label} ${p.axis}` : p.label;
+  const resettable = p.defaultValue !== undefined && !p.disabled;
+  const openTyping = () => {
+    typingClosed.current = false;
+    setTyping(shown);
+  };
+
+  /** to the default value: one discrete change, and the text (if the first click opened it)
+   * closes without committing */
+  const reset = () => {
+    if (p.defaultValue === undefined || p.disabled || press.current?.moved) return;
+    if (typing !== null) {
+      typingClosed.current = true;
+      refocus.current = true;
+      setTyping(null);
+    }
+    const v = clampValue(spec, p.defaultValue);
+    if (v !== p.value) p.onChange(v);
+  };
+  const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
+    const now = performance.now();
+    // the ◂ ▸ buttons step on every click; a drag's release is not half of a double-click; in text
+    // opened some time ago (Enter, or an earlier click) a double-click selects a word
+    if ((e.target as Element).closest('.vn-num-step')) return;
+    if (now - lastDragEnd.current < DOUBLE_CLICK_MS) return;
+    if (typing !== null && now - clickOpened.current > DOUBLE_CLICK_MS) return;
+    reset();
+  };
 
   /** the drag's feedback and emitted value for the held keys (pr.v stays unsnapped) */
   const apply = (pr: Press, held: HeldKeys) => {
@@ -190,15 +248,19 @@ export function NumberField(p: NumberFieldProps) {
     const sp = speedAt(pr.speed, pr.y, dragScale(held).exp, freezeHeld(held));
     pr.speed = sp.st;
     const exp = sp.exp;
-    pr.v = clampValue(spec, pr.v + (e.clientX - pr.x) * dragRate(spec, pr.rect.width, 10 ** exp));
+    pr.v = numberDragValue(spec, pr.v, e.clientX - pr.x, pr.rect.width, 10 ** exp);
     pr.x = e.clientX;
     apply(pr, held);
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const pr = finishDrag(e, 'commit');
+    if (pr?.moved) lastDragEnd.current = performance.now();
     if (!pr || pr.moved) return;
-    if (typed) return setTyping(shown);
+    if (typed) {
+      clickOpened.current = performance.now();
+      return openTyping();
+    }
     // a click on a seek bar: the value under the pointer, as one discrete change
     const at = valueAtX(spec, pr.x0, pr.rect);
     if (at === null) return;
@@ -220,7 +282,10 @@ export function NumberField(p: NumberFieldProps) {
       p.onChange(keyStepValue(spec, p.value, action.dir, action.size));
     } else if (typed && (action?.kind === 'expression' || e.key === 'Enter')) {
       e.preventDefault();
-      setTyping(shown);
+      openTyping();
+    } else if (resettable && (e.key === 'Backspace' || e.key === 'Delete')) {
+      e.preventDefault();
+      reset();
     } else if (e.key === 'Escape' && press.current?.moved) {
       // cancel the drag: back to the value it started from
       const start = press.current.start;
@@ -234,12 +299,14 @@ export function NumberField(p: NumberFieldProps) {
 
   if (typing !== null) {
     const done = (commit: boolean) => {
+      if (typingClosed.current) return;
+      typingClosed.current = true;
       const v = commit ? evalExpression(typing, p.value) : null;
       setTyping(null);
       if (v !== null) p.onChange(clampValue(spec, v));
     };
     return (
-      <div className={radius} data-typing="true">
+      <div className={radius} data-typing="true" onDoubleClick={onDoubleClick}>
         <span className="vn-num-fx" aria-hidden="true">
           ƒ
         </span>
@@ -265,10 +332,14 @@ export function NumberField(p: NumberFieldProps) {
   }
 
   const bar = barGeometry(spec, p.value);
+  const resetTip = resettable
+    ? `, double-click resets to ${formatNumber(p.defaultValue!, spec.precision, spec.fixedPrecision)}${spec.unit ?? ''}`
+    : '';
   const dragging = drag !== null;
   const snapping = p.snap || drag?.snap === true;
+  const track = bar && p.track ? p.track : undefined;
   const snapTicks: CSSProperties | undefined =
-    snapping && hasRange(spec)
+    snapping && hasRange(spec) && !isLogScale(spec)
       ? { backgroundSize: `${(spec.snap / (spec.max - spec.min)) * 100}% 100%` }
       : undefined;
 
@@ -277,7 +348,9 @@ export function NumberField(p: NumberFieldProps) {
       className={radius}
       {...dataAttrs(p)}
       data-dragging={dragging || undefined}
+      data-track={track !== undefined || undefined}
       aria-disabled={p.disabled}
+      onDoubleClick={onDoubleClick}
     >
       {!p.disabled && (
         <>
@@ -312,6 +385,12 @@ export function NumberField(p: NumberFieldProps) {
       <div
         role={typed ? 'spinbutton' : 'slider'}
         tabIndex={p.disabled ? -1 : 0}
+        ref={(el) => {
+          if (el && refocus.current) {
+            refocus.current = false;
+            el.focus();
+          }
+        }}
         className="vn-num-box vn-field"
         {...fieldStateAttrs(p)}
         aria-label={name}
@@ -323,8 +402,8 @@ export function NumberField(p: NumberFieldProps) {
           p.disabled
             ? `${name} (read-only)`
             : typed
-              ? `${name}: drag, or click to type (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap; ${KEYS.command}+= expression)`
-              : `${name}: drag, or click to set (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap)`
+              ? `${name}: drag, or click to type${resetTip} (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap; ${KEYS.command}+= expression)`
+              : `${name}: drag, or click to set${resetTip} (dragging: Ctrl largest step, ${KEYS.alt} smallest, Shift hold speed, Q snap)`
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -341,10 +420,24 @@ export function NumberField(p: NumberFieldProps) {
       >
         {bar && (
           <>
-            <span className="vn-num-bar" style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />
+            {track !== undefined ? (
+              <span className="vn-num-track" style={{ background: track }} />
+            ) : (
+              <span
+                className="vn-num-bar"
+                style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
+              />
+            )}
             {bar.showZero && <span className="vn-num-zero" style={{ left: `${bar.zeroPct}%` }} />}
             {snapTicks && <span className="vn-num-snap-ticks" style={snapTicks} />}
-            <span className="vn-num-line" style={{ left: `${bar.valuePct}%` }} />
+            <span
+              className="vn-num-line"
+              style={
+                track !== undefined
+                  ? ({ '--vn-num-at': bar.valuePct / 100 } as CSSProperties)
+                  : { left: `${bar.valuePct}%` }
+              }
+            />
           </>
         )}
         <span className="vn-num-text">

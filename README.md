@@ -116,6 +116,9 @@ press it after the drag has started: Control + click is a right-click).
 | PageUp / PageDown        | ±10 steps (a tenth of a range)                         |
 | Home / End               | min / max (when the spec has it)                       |
 | Enter, or Cmd+=          | type a number or an expression in `x` (Enter / Escape) |
+| Backspace / Delete       | reset to `defaultValue` (when given)                   |
+| **Pointer**              |                                                        |
+| double-click             | reset to `defaultValue` (when given)                   |
 
 A click without moving also types. On a ranged field a press away from the value line jumps there
 once the press moves; that jump is the drag's first `onChange` (after `onDragStart`).
@@ -128,6 +131,40 @@ the field's root (`VectorField`: its group); `data-force="hover"` draws the hove
 and the ◂ ▸ buttons) without a pointer, like the other parts.
 The ◂ ▸ step buttons appear on hover; a field 64 px wide or narrower does not show them, so its middle
 stays free for click-to-type (the drag and ↑ ↓ still step).
+
+A slider row (a photo editor's white balance or HSL) is one field with these (0.4.0):
+
+```tsx
+<NumberField
+  label="Temperature"
+  value={kelvin}
+  onChange={setKelvin}
+  spec={{ min: 2000, max: 50000, step: 50, snap: 100, precision: 0, unit: 'K', scale: 'log' }}
+  track="linear-gradient(90deg, #3d6fe0, #f2efe6 55%, #e88a1f)"
+  defaultValue={6500}
+/>
+```
+
+- `track?: string`: a colour ramp along the range, any CSS background (a `linear-gradient(90deg,
+…)` from min to max). It is drawn in a 3 px strip along the field's bottom edge instead of the
+  accent bar; the value text stays on the field's grey, so its contrast does not depend on the
+  ramp. The value line is light with dark edges, so it reads on any colour of the ramp and at both
+  ends. While dragging, the speed ticks sit just above the strip. Ignored when the spec has no
+  range.
+- `spec.scale?: 'linear' | 'log'` (default `'linear'`): with `'log'` and 0 < min < max, the
+  position along the field is logarithmic: the value line, a press away from the line, a seek click
+  and the drag rate (one field width of drag at x1 crosses the whole range, whatever the value). A
+  `track` is laid along that position. Typed values, ↑ ↓, the ◂ ▸ steps, Home / End / PageUp /
+  PageDown, clamping, snapping and precision stay in real units. A log field draws no snap ticks
+  (they would not be evenly spaced); Q and the snap button still snap. Any other range falls back
+  to linear.
+- `defaultValue?: number`: a double-click on the field (or Backspace / Delete while it is focused)
+  sets it, clamped to the range: one `onChange` (none when the value is already it), no
+  `onDragStart` / `onDragEnd`. The first click of a double-click opens the text as a click does;
+  the second closes it without committing what is typed, and the field keeps the focus. With
+  `typed={false}` the first click seeks (its own `onChange`) and the double-click then resets. A
+  double-click within 0.5 s of a drag's release, on the ◂ ▸ buttons, or in text opened earlier (it
+  selects a word there) does not reset. The field's title says "double-click resets to …".
 
 ### ColorField, ColorPopover
 
